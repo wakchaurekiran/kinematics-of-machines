@@ -1,0 +1,342 @@
+export interface VirtualLabExperiment {
+  id: string;
+  number: number;
+  title: string;
+  co: 'CO1' | 'CO2' | 'CO3' | 'CO4' | 'CO5';
+  historicalKomIndexRef: string;
+  aim: string;
+  apparatusAndSoftware: string[];
+  theorySummary: string;
+  equationsLatex: string[];
+  procedure: string[];
+  simRoute: string;
+  simName: string;
+  externalTools: { name: string; url: string }[];
+  observationHeaders: string[];
+  sampleObservations: (string | number)[][];
+  sampleCalculation: string;
+  errorAnalysisNote: string;
+  vivaQuestions: { q: string; a: string }[];
+}
+
+export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
+  {
+    id: 'lab-01',
+    number: 1,
+    title: 'Kinematic Pairs, Constrained Motion & Grübler/Kutzbach DOF Verification',
+    co: 'CO1',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #1 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To classify lower and higher kinematic pairs across physical/virtual linkages and verify Grübler/Kutzbach planar and spatial mobility equations.',
+    apparatusAndSoftware: ['KineLab DOF & Mobility Calculator', 'PMKS+ Web Simulator', 'LinkLab'],
+    theorySummary: 'Planar mechanisms satisfy Kutzbach criterion M = 3(n−1) − 2j₁ − j₂. Coincident pin joints count as (k−1) binary joints, while passive idler rollers or redundant constraints create formula exceptions.',
+    equationsLatex: ['M = 3(n-1) - 2j_1 - j_2', 'M_{\\text{spatial}} = 6(n-1) - \\sum_{i=1}^5 (6-i) j_i'],
+    procedure: [
+      'Identify fixed frame link (Link 1) and count all independent rigid bodies n.',
+      'Classify every joint into binary pin/slider j₁ (1 DOF) or rolling-sliding cam/gear j₂ (2 DOF).',
+      'Enter counts into the KineLab DOF Calculator and note active warning flags for truss M=0 or overconstrained structures.',
+      'Cross-verify one 4-bar, one 6-bar Watt linkage, and one 4-link roller-follower cam in PMKS+.',
+    ],
+    simRoute: '/unit-1',
+    simName: 'Degrees of Freedom Calculator (Unit I)',
+    externalTools: [
+      { name: 'PMKS+', url: 'https://app.pmksplus.com/' },
+      { name: 'IIT Kharagpur KDM Virtual Lab', url: 'https://kdm-iitkgp.vlabs.ac.in/' },
+    ],
+    observationHeaders: ['Mechanism', 'Links (n)', 'Lower Pairs (j₁)', 'Higher Pairs (j₂)', 'Computed M', 'Classification'],
+    sampleObservations: [
+      ['4-Bar Linkage', 4, 4, 0, 1, 'Constrained 1-DOF Mechanism'],
+      ['Watt 6-Bar', 6, 7, 0, 1, 'Constrained 1-DOF Mechanism'],
+      ['3-Link Triangle', 3, 3, 0, 0, 'Rigid Structure (Truss)'],
+      ['Cam + Roller Arm', 4, 3, 1, '2 (1 eff + 1 idle)', 'Idle roller spin DOF'],
+    ],
+    sampleCalculation: 'For Watt 6-bar: n = 6, j₁ = 7, j₂ = 0 -> M = 3(6−1) − 2(7) − 0 = 15 − 14 = 1 DOF.',
+    errorAnalysisNote: 'Discrepancies between theoretical formula M and actual hardware motion occur due to parallel redundant constraints (e.g., parallelogram double-crank redundancy) or joint backlash.',
+    vivaQuestions: [
+      { q: 'Why does a roller follower cam give M = 2 in Kutzbach formula yet have 1 output DOF?', a: 'Because the roller spins freely about its own mounting pin without altering follower arm displacement (1 idle DOF).' },
+      { q: 'How is a triple ternary pin joint counted in j₁?', a: 'k links meeting at a single pin count as k − 1 = 2 binary revolute joints.' },
+    ],
+  },
+  {
+    id: 'lab-02',
+    number: 2,
+    title: 'Four-Bar Grashof Classification & Slider-Crank Displacement–Velocity Analysis',
+    co: 'CO1',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #2 & #3 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To verify Grashof continuous-crank condition s + l ≤ p + q across inversions and analyze slider-crank piston velocity vs. crank angle.',
+    apparatusAndSoftware: ['KineLab Four-Bar & Grashof Simulators', 'Slider-Crank Kinematics Lab', 'LinkLab'],
+    theorySummary: 'A four-bar chain allows at least one complete revolution iff s + l ≤ p + q. In a slider-crank with crank r and con-rod l, piston velocity peaks near the crank–con-rod orthogonality angle rather than exactly at 90°.',
+    equationsLatex: ['s + l \\le p + q', 'x(\\theta) = r\\cos\\theta + \\sqrt{l^2 - r^2\\sin^2\\theta}'],
+    procedure: [
+      'Open the Grashof Explorer and test all 3 inequalities (<, =, >) while changing which link is fixed.',
+      'Configure Slider-Crank Sim with r = 50 mm, l = 150 mm, ω = 20 rad/s.',
+      'Record piston displacement x and velocity v_p at 30° increments from 0° to 180°.',
+      'Export CSV and compare simulator output against x = r cos θ + √(l² − r² sin²θ).',
+    ],
+    simRoute: '/unit-1',
+    simName: 'Four-Bar & Grashof Criterion Simulators (Unit I)',
+    externalTools: [
+      { name: 'LinkLab', url: 'https://mechsim.dev/' },
+      { name: 'MotionGen', url: 'https://motiongen.io/' },
+    ],
+    observationHeaders: ['θ₂ (deg)', 'Piston Pos x (mm)', 'Piston Vel v_p (m/s)', 'Piston Accel a_p (m/s²)'],
+    sampleObservations: [
+      [0, '200.00', '0.000', '-26.67'],
+      [60, '168.49', '-1.028', '-10.11'],
+      [90, '141.42', '-1.000', '+6.67'],
+      [180, '100.00', '0.000', '+13.33'],
+    ],
+    sampleCalculation: 'At θ₂ = 90°, v_p = −r ω sin 90° = −0.05 × 20 = −1.000 m/s; finite ratio r/l = 1/3 adds harmonic asymmetry at TDC vs BDC.',
+    errorAnalysisNote: 'Neglecting connecting-rod obliquity ratio n = l/r = 3 (pure SHM approximation) introduces up to 33.3% error in TDC/BDC acceleration.',
+    vivaQuestions: [
+      { q: 'What mechanism results when the shortest link is fixed in a Class I Grashof chain?', a: 'Double-crank (drag-link) mechanism where both grounded links rotate continuously.' },
+      { q: 'At what piston stroke positions does velocity equal zero?', a: 'Top Dead Center (θ=0°) and Bottom Dead Center (θ=180°).' },
+    ],
+  },
+  {
+    id: 'lab-03',
+    number: 3,
+    title: "Single & Double Hooke's Universal Joint Angular Velocity Fluctuation",
+    co: 'CO5',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #4 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: "To verify single Hooke's joint cyclic speed fluctuation ω₂/ω₁ = cos α / (1 − sin²α cos²θ) and double Hooke's constant-velocity phasing.",
+    apparatusAndSoftware: ["KineLab Hooke's & Double Hooke's Simulators", 'Benchtop Universal Joint Rig'],
+    theorySummary: "A single Cardan joint fluctuates twice per turn between ω₁ cos α and ω₁/cos α. Aligning two equal-angle joints with coplanar intermediate yokes cancels velocity ripple identically (ω₃ ≡ ω₁).",
+    equationsLatex: ['\\frac{\\omega_2}{\\omega_1} = \\frac{\\cos\\alpha}{1 - \\sin^2\\alpha\\cos^2\\theta}', 'K = \\tan\\alpha\\sin\\alpha'],
+    procedure: [
+      'Set input speed ω₁ = 50 rad/s and shaft angle α = 25° in HookesJointSim.',
+      'Record ω₂ across θ = 0°, 45°, 90°, 135°, 180°.',
+      'Switch to DoubleHookesJointSim with α₁ = α₂ = 25° and toggle yoke offset Δφ between 0° (Coplanar) and 90° (Mistimed).',
+    ],
+    simRoute: '/unit-5',
+    simName: "Hooke's & Double Hooke's Joint Simulators (Unit V)",
+    externalTools: [{ name: '507 Mechanical Movements', url: 'https://507movements.com/' }],
+    observationHeaders: ['θ₁ (deg)', 'α (deg)', 'Single ω₂ (rad/s)', 'Double ω₃ Δφ=0°', 'Double ω₃ Δφ=90°'],
+    sampleObservations: [
+      [0, 25, '55.17', '50.00', '60.87'],
+      [45, 25, '49.79', '50.00', '49.58'],
+      [90, 25, '45.32', '50.00', '41.07'],
+    ],
+    sampleCalculation: 'At α = 25°, ω_max = 50 / cos 25° = 55.17 rad/s; ω_min = 50 × cos 25° = 45.32 rad/s; K = tan 25° sin 25° = 19.71%.',
+    errorAnalysisNote: 'Joint spider needle-bearing friction and shaft spline backlash introduce small phase lag relative to ideal rigid spherical kinematics.',
+    vivaQuestions: [
+      { q: 'How many times per revolution does ω₂ equal ω₁ in a single Hooke joint?', a: 'Exactly 4 times per revolution (once per 90° quadrant).' },
+      { q: 'Why does a 90° rotated intermediate yoke worsen drivetrain vibration?', a: 'Joint 2 amplifies instead of canceling Joint 1 speed ripple (sec²α instead of 1.0).' },
+    ],
+  },
+  {
+    id: 'lab-04',
+    number: 4,
+    title: "Graphical Velocity, Acceleration, Coriolis & Klein's Construction Verification",
+    co: 'CO2',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #5 & #6 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: "To construct relative velocity/acceleration polygons, compute Coriolis acceleration 2ω v_rel, and validate Klein's graphical slider-crank construction.",
+    apparatusAndSoftware: ['Four-Bar Velocity & Acceleration Polygon Sims', 'Coriolis Sim', "Klein's Construction Sim", 'PMKS+'],
+    theorySummary: 'Each link acceleration decomposes into centripetal normal component (ω²r toward pin) and tangential component (αr ⊥ link). When a block slides along a rotating link, Coriolis component 2ω v_rel arises rotated 90° in direction of ω.',
+    equationsLatex: ['\\vec{a}_B = \\vec{a}_A + \\vec{a}_{B/A}^n + \\vec{a}_{B/A}^t', 'a_{\\text{Coriolis}} = 2\\omega v_{\\text{rel}}'],
+    procedure: [
+      'Open KleinConstructionSim for crank r = 100 mm, con-rod l = 350 mm, ω = 15 rad/s, θ₂ = 45°.',
+      'Step through graphical construction stages (line of centers, orthogonal extension, circle intersection, trapezoid).',
+      'Cross-verify piston acceleration a_B against analytical second-order vector loop output.',
+    ],
+    simRoute: '/unit-2',
+    simName: "Acceleration Polygon, Coriolis & Klein's Simulators (Unit II)",
+    externalTools: [
+      { name: 'IIT Kharagpur KDM VLab', url: 'https://kdm-iitkgp.vlabs.ac.in/' },
+      { name: 'PMKS+', url: 'https://app.pmksplus.com/' },
+    ],
+    observationHeaders: ['Test Case', 'Graphical/Sim Value', 'Analytical Value', '% Discrepancy'],
+    sampleObservations: [
+      ['4-Bar Coupler α₃', '+14.82 rad/s²', '+14.82 rad/s²', '0.00%'],
+      ['Coriolis 2ωv_rel (ω=10, v=2)', '40.00 m/s²', '40.00 m/s²', '0.00%'],
+      ["Klein Slider a_B (45°)", '19.12 m/s²', '19.12 m/s²', '0.00%'],
+    ],
+    sampleCalculation: 'With ω = 10 rad/s CCW and sliding v_rel = 2 m/s outward: |a_c| = 2(10)(2) = 40 m/s², rotated 90° CCW from outward slider axis.',
+    errorAnalysisNote: 'Manual CAD/pencil drawing scales typically exhibit 0.5%–2.0% drafting tolerance vs. exact analytical floating-point polygons.',
+    vivaQuestions: [
+      { q: 'How do you determine the direction of the Coriolis acceleration vector?', a: 'Rotate the relative sliding velocity vector v_rel by 90° in the sense of angular velocity ω of the guide link.' },
+    ],
+  },
+  {
+    id: 'lab-05',
+    number: 5,
+    title: "Instantaneous Centres & Kennedy's Three-Centres-in-Line Theorem",
+    co: 'CO2',
+    historicalKomIndexRef: 'Derived Pattern 2026 Syllabus Unit II Lab Mapping',
+    aim: 'To locate all N = n(n−1)/2 instantaneous centres of a four-bar linkage using circle diagram + Kennedy collinearity and find angular velocity ratios.',
+    apparatusAndSoftware: ['Instantaneous Centre Locator Sim', "Kennedy's Theorem Sim"],
+    theorySummary: "An n-link mechanism possesses N = n(n−1)/2 instantaneous centres. Aronhold-Kennedy's theorem states that any three rigid bodies having planar motion have their three mutual instantaneous centres strictly collinear.",
+    equationsLatex: ['N = \\frac{n(n-1)}{2}', '\\omega_4 (I_{14} I_{24}) = \\omega_2 (I_{12} I_{24})'],
+    procedure: [
+      'Trace permanent pin centres I₁₂, I₂₃, I₃₄, I₁₄ on InstantCentreSim.',
+      'Intersect lines (I₁₂–I₂₃) and (I₁₄–I₃₄) to locate I₁₃; intersect (I₁₂–I₁₄) and (I₂₃–I₃₄) to locate I₂₄.',
+      'Measure distances I₁₂I₂₄ and I₁₄I₂₄ to verify ω₄ = ω₂ (I₁₂I₂₄ / I₁₄I₂₄).',
+    ],
+    simRoute: '/unit-2',
+    simName: "Instant Centre & Kennedy's Theorem Simulators (Unit II)",
+    externalTools: [{ name: 'NPTEL Prof. DasGupta Lectures', url: 'https://nptel.ac.in/courses/112105268' }],
+    observationHeaders: ['θ₂ (deg)', 'I₁₂–I₂₄ (mm)', 'I₁₄–I₂₄ (mm)', 'ICR ω₄ (rad/s)', 'Vector-Loop ω₄ (rad/s)'],
+    sampleObservations: [
+      [60, '72.4', '144.8', '+5.00', '+5.00'],
+      [120, '38.1', '152.4', '+2.50', '+2.50'],
+    ],
+    sampleCalculation: 'If I₁₂–I₂₄ = 72.4 mm and I₁₄–I₂₄ = 144.8 mm with ω₂ = 10 rad/s, then ω₄ = 10 × (72.4 / 144.8) = 5.00 rad/s.',
+    errorAnalysisNote: 'Near dead-centre postures, opposite links become nearly parallel so I₂₄ shoots toward infinity, magnifying manual intersection error.',
+    vivaQuestions: [
+      { q: 'How many instantaneous centres exist in a 6-bar linkage?', a: 'N = 6(6−1)/2 = 15 instantaneous centres.' },
+    ],
+  },
+  {
+    id: 'lab-06',
+    number: 6,
+    title: 'Two-Position & Three-Position Graphical Rigid-Body Synthesis',
+    co: 'CO3',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #7 & #8 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To synthesize four-bar ground pivots O₂ and O₄ guiding a rigid coupler link through two and three prescribed target poses using perpendicular bisectors and circumcentres.',
+    apparatusAndSoftware: ['Two-Position & Three-Position Synthesis Sims', 'MotionGen'],
+    theorySummary: 'For two coupler poses, every point along the perpendicular bisector of moving pivot displacement A₁A₂ forms a valid ground pivot center. For three poses, the unique circumcentre of triangle A₁A₂A₃ determines exact fixed pivot O₂.',
+    equationsLatex: ['|\\vec{O}_2 A_1| = |\\vec{O}_2 A_2| = |\\vec{O}_2 A_3| = R'],
+    procedure: [
+      'Specify 3 target coordinates (x_i, y_i, α_i) in ThreePositionSynthesisSim.',
+      'Observe circumcentre construction for fixed pivots O₂ and O₄.',
+      'Check Grashof condition, circuit/branch defect warnings, and export design to MotionGen for linkage refinement.',
+    ],
+    simRoute: '/unit-3',
+    simName: 'Two-Position & Three-Position Synthesis Sims (Unit III)',
+    externalTools: [
+      { name: 'MotionGen', url: 'https://motiongen.io/' },
+      { name: 'PMKS+', url: 'https://app.pmksplus.com/' },
+    ],
+    observationHeaders: ['Target Pose', 'Coupler (x, y) mm', 'Angle α (deg)', 'Reconstructed Error (mm)'],
+    sampleObservations: [
+      ['Pose 1', '(100, 120)', '15°', '0.000'],
+      ['Pose 2', '(155, 165)', '40°', '0.000'],
+      ['Pose 3', '(200, 130)', '65°', '0.000'],
+    ],
+    sampleCalculation: 'Ground pivot O₂ lies at intersection of perpendicular bisectors of chords A₁A₂ and A₂A₃, guaranteeing zero radial position error at all 3 poses.',
+    errorAnalysisNote: 'Circuit or order defects arise when a mathematically valid dyad passes through target poses on separate assembly branches requiring unpinning.',
+    vivaQuestions: [
+      { q: 'Up to how many exact rigid-body precision positions can a four-bar coupler be guided without extra constraints?', a: 'Up to 5 precision positions (yielding 0 free parameters).' },
+    ],
+  },
+  {
+    id: 'lab-07',
+    number: 7,
+    title: 'Chebyshev Precision-Point Spacing & Freudenstein Equation Synthesis',
+    co: 'CO3',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #9 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To minimize maximum structural error across a four-bar function generator y = f(x) using Chebyshev spacing nodes and Freudenstein’s analytical 3×3 matrix equations.',
+    apparatusAndSoftware: ['Chebyshev Spacing Sim', 'Freudenstein 3-Point Calculator'],
+    theorySummary: 'Solving Freudenstein’s equation K₁ cos φ − K₂ cos θ + K₃ = cos(θ − φ) at three precision pairs yields exact normalized link ratios L₂/L₁, L₃/L₁, L₄/L₁.',
+    equationsLatex: ['x_k = \\frac{a+b}{2} - \\frac{b-a}{2}\\cos\\left(\\frac{(2k-1)\\pi}{2n}\\right)', 'K_1\\cos\\phi - K_2\\cos\\theta + K_3 = \\cos(\\theta-\\phi)'],
+    procedure: [
+      'Generate 3 Chebyshev nodes on interval [1, 4] for y = log₁₀(x) or y = x^1.5.',
+      'Map input/output angles into FreudensteinSim and recover K₁, K₂, K₃ and L₂..L₄.',
+      'Plot structural error e(θ) = φ_actual − φ_desired and confirm zero error at all 3 precision points.',
+    ],
+    simRoute: '/unit-3',
+    simName: 'Freudenstein & Chebyshev Spacing Simulators (Unit III)',
+    externalTools: [{ name: 'NPTEL Prof. DasGupta Course', url: 'https://nptel.ac.in/courses/112105268' }],
+    observationHeaders: ['Precision Node k', 'x_k (Chebyshev)', 'θ_k (deg)', 'φ_k (deg)', 'Structural Error'],
+    sampleObservations: [
+      [1, '1.201', '36.0°', '65.3°', '0.00°'],
+      [2, '2.500', '75.0°', '90.0°', '0.00°'],
+      [3, '3.799', '114.0°', '114.7°', '0.00°'],
+    ],
+    sampleCalculation: 'Chebyshev spacing shrinks worst-case structural error between precision points by equioscillating the cubic remainder polynomial.',
+    errorAnalysisNote: 'Negative computed link lengths (K₁ or K₂ negative) signify a 180° opposite link mounting orientation at assembly.',
+    vivaQuestions: [
+      { q: 'What is structural error in function generation?', a: 'The deviation e(θ) = φ_actual(θ) − φ_desired(θ) between precision points.' },
+    ],
+  },
+  {
+    id: 'lab-08',
+    number: 8,
+    title: 'Conjugate Involute Gear Profile, Contact Ratio & Interference Study',
+    co: 'CO5',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #10 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To trace involute tooth flanks from base circle R_b, determine contact ratio m_c, and identify minimum pinion teeth limits preventing interference.',
+    apparatusAndSoftware: ['Involute Gear Profile Sim', 'Spur Gear Meshing Sim', 'FreeCAD Gear Workbench'],
+    theorySummary: 'Constant-velocity conjugate action requires common normals through Pitch Point P. Full-depth 20° gears require at least 18 teeth with a rack (13 for equal gears) to keep addendum tips within base-circle tangency points T₁–T₂.',
+    equationsLatex: ['R_b = R_p\\cos\\phi', 'm_c = \\frac{Z_a + Z_r}{\\pi m\\cos\\phi}'],
+    procedure: [
+      'Generate teeth profiles in InvoluteGearSim for Z = 12, 18, 28 at m = 5 mm, φ = 20°.',
+      'In SpurGearMeshSim, vary Z₁ from 22 down to 12 against Z₂ = 44 and log Interference flags.',
+      'Increase φ from 20° to 25° to confirm elimination of interference at Z₁ = 12.',
+    ],
+    simRoute: '/unit-5',
+    simName: 'Involute Gear & Spur Meshing Simulators (Unit V)',
+    externalTools: [{ name: 'FreeCAD Gear Workbench', url: 'https://www.freecad.org/' }],
+    observationHeaders: ['Z₁', 'Z₂', 'φ (deg)', 'Contact Ratio m_c', 'Interference Flag'],
+    sampleObservations: [
+      [22, 44, 20, '1.656', 'SAFE'],
+      [14, 44, 20, '1.542', 'INTERFERENCE (Approach > T₁)'],
+      [12, 44, 25, '1.318', 'SAFE'],
+    ],
+    sampleCalculation: 'Rack minimum full-depth teeth at 20°: Z_min = 2 / sin² 20° = 17.097 -> 18 integer teeth.',
+    errorAnalysisNote: 'Profile shift (+x₁ = +0.3 m) on small pinions shifts tooth roots outward past the base circle without raising operating φ significantly.',
+    vivaQuestions: [
+      { q: 'Why does changing pressure angle from 14.5° to 20° reduce interference?', a: 'Base circle shrinks (cos 20° < cos 14.5°), expanding safe addendum height along T₁T₂.' },
+    ],
+  },
+  {
+    id: 'lab-09',
+    number: 9,
+    title: 'Radial & Offset Cam SVAJ Profiles, Pressure Angle & Undercutting Study',
+    co: 'CO4',
+    historicalKomIndexRef: 'Historical kom index.pdf Item #11 [PROPOSED MAPPING — Subject to Faculty Confirmation]',
+    aim: 'To compare UV, SHM, UAD, and Cycloidal SVAJ diagrams, generate CNC-ready cam coordinates, and inspect pressure angle (φ ≤ 30°) and undercutting limits.',
+    apparatusAndSoftware: ['SVAJ Diagram Sim', 'Motion Comparison Sim', 'Cam Profile Generator', 'CamLab'],
+    theorySummary: 'Satisfying the Fundamental Law of Cam Design demands continuous acceleration (C² displacement). Cycloidal motion keeps jerk finite across dwell ends while base circle sizing prevents φ > 30° jamming and ρ_pitch ≤ R_r cusping.',
+    equationsLatex: ['\\tan\\phi = \\frac{ds/d\\theta - e}{\\sqrt{R_p^2 - e^2} + s}', '\\rho_{\\text{cam}} = \\rho_{\\text{pitch}} - R_r > 0'],
+    procedure: [
+      'Run MotionLawComparisonSim for h = 30 mm, β = 90°, N = 300 rpm across all 4 laws.',
+      'Open PressureAngleSim and sweep base radius R_b downward from 60 mm to 25 mm until φ > 30° alerts.',
+      'Apply follower offset e = +10 mm and verify asymmetrical rise vs. return pressure angles.',
+    ],
+    simRoute: '/unit-4',
+    simName: 'SVAJ, Cam Profile, Pressure Angle & Undercutting Sims (Unit IV)',
+    externalTools: [{ name: 'CamLab', url: 'https://mechsim.dev/' }],
+    observationHeaders: ['Motion Law', 'v_max (m/s)', 'a_max (m/s²)', 'Boundary Jerk State'],
+    sampleObservations: [
+      ['Uniform Velocity (UV)', '0.600', '∞ impulse at ends', 'Infinite spikes'],
+      ['SHM', '0.942', '59.22', 'Finite end step -> ∞ spike'],
+      ['Parabolic (UAD)', '1.200', '48.00', 'Midpoint reversal spike'],
+      ['Cycloidal', '1.200', '75.40', 'Continuous finite everywhere'],
+    ],
+    sampleCalculation: 'For h = 0.030 m, β = π/2, N = 300 rpm (ω = 10π): ω/β = 20 s⁻¹ -> Cycloidal a_max = 2π(0.030)(20²) = 75.40 m/s².',
+    errorAnalysisNote: 'CNC cam chordal spacing Δθ > 2° produces faceted surface waviness that injects secondary high-frequency jerk vibration.',
+    vivaQuestions: [
+      { q: 'Why does a large base circle R_b reduce both pressure angle and undercutting risk?', a: 'Larger R_b increases denominator (R_p + s) in tan φ and increases pitch radius of curvature ρ_pitch.' },
+    ],
+  },
+  {
+    id: 'lab-10',
+    number: 10,
+    title: 'Epicyclic Gear Train & Differential Speed Ratio and Torque Verification',
+    co: 'CO5',
+    historicalKomIndexRef: 'Pattern 2026 Unit V Virtual Experiment Mapping [PROPOSED MAPPING]',
+    aim: 'To verify Willis’s epicyclic tabular equations across Sun-fixed, Ring-fixed, and Carrier-fixed planetary modes and verify automotive differential wheel split.',
+    apparatusAndSoftware: ['Planetary Gear Train Sim', 'Automotive Differential Sim', 'Unit V Case Study'],
+    theorySummary: 'Relative speed ratio across planetary trains satisfies (ω_R − ω_C)/(ω_S − ω_C) = −Z_S/Z_R. Under cornering, bevel differentials maintain N_Left + N_Right = 2 N_Crown while balancing axle torques.',
+    equationsLatex: ['\\frac{\\omega_R - \\omega_C}{\\omega_S - \\omega_C} = -\\frac{Z_S}{Z_R}', 'N_L + N_R = 2 N_{\\text{crown}}'],
+    procedure: [
+      'Set Z_S = 24, Z_R = 72 (Z_P = 24), N_planets = 3 in PlanetaryGearTrainSim at 300 rpm.',
+      'Capture the 4-row Willis table CSV under Ring Fixed, Sun Fixed, and Carrier Fixed.',
+      'Switch to AutomotiveDifferentialSim with turn radius R = 7.5 m, W = 1.5 m, and confirm N_L + N_R = 2 N_C.',
+    ],
+    simRoute: '/unit-5',
+    simName: 'Planetary Gear Train & Automotive Differential Sims (Unit V)',
+    externalTools: [{ name: 'IIT Kharagpur Mechanisms Lab', url: 'https://mr-iitkgp.vlabs.ac.in/' }],
+    observationHeaders: ['Mode', 'Input Speed', 'Output Member', 'Output Speed (rpm)', 'Ratio'],
+    sampleObservations: [
+      ['Ring Fixed', 'Sun +300', 'Carrier', '+75.0', '4.00 : 1'],
+      ['Sun Fixed', 'Ring +300', 'Carrier', '+225.0', '1.33 : 1'],
+      ['Carrier Fixed (Star)', 'Sun +300', 'Ring', '−100.0', '−3.00 : 1'],
+    ],
+    sampleCalculation: 'Ring fixed with Z_S = 24, Z_R = 72: ω_S/ω_C = 1 + 72/24 = 4.0 -> Carrier runs at 300 / 4 = +75.0 rpm.',
+    errorAnalysisNote: 'Loaded multi-planet gear meshes experience slight elastic load-sharing unevenness if carrier pin spacing tolerances exceed ~15 μm.',
+    vivaQuestions: [
+      { q: 'Which two integer conditions constrain Sun, Ring, and Planet tooth counts?', a: 'Z_R = Z_S + 2Z_P (coaxial match) and (Z_S + Z_R)/N_planets integer (equal planet spacing).' },
+    ],
+  },
+];
