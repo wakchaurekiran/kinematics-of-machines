@@ -70,20 +70,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ darkMode, onToggleDarkMode
             </button>
 
             <Link to="/" className="flex items-center gap-2.5">
-              {/* Original KineLab / Sanjivani MEPC203 Gear-Linkage Emblem */}
-              <svg
-                viewBox="0 0 40 40"
-                className="h-9 w-9 shrink-0"
-                role="img"
-                aria-label="KineLab Sanjivani University Emblem"
-              >
-                <rect width="40" height="40" rx="10" className="fill-brand-700 dark:fill-brand-600" />
-                <circle cx="13" cy="26" r="5" className="fill-none stroke-amber-400" strokeWidth="2.2" />
-                <circle cx="28" cy="14" r="4" className="fill-none stroke-white" strokeWidth="2.2" />
-                <line x1="13" y1="26" x2="21" y2="12" className="stroke-amber-400" strokeWidth="2.4" strokeLinecap="round" />
-                <line x1="21" y1="12" x2="28" y2="14" className="stroke-white" strokeWidth="2.4" strokeLinecap="round" />
-                <circle cx="21" cy="12" r="2.2" className="fill-amber-400" />
-              </svg>
+              <img
+                src="./images/sanjivani-university-logo.png"
+                alt="Sanjivani University Emblem"
+                className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm"
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">

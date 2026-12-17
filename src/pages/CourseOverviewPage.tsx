@@ -1,28 +1,38 @@
 import React from 'react';
+import { AuthorProfileSection } from '../components/AuthorProfileSection';
 import { INSTITUTIONAL_META } from '../data/navigation';
 import { CO_PO_PSO_MATRIX, COURSE_OUTCOMES } from '../data/syllabusData';
 
 export const CourseOverviewPage: React.FC = () => {
   return (
     <div className="space-y-6">
-      <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="text-xs font-bold uppercase tracking-wider text-brand-600">
-          {INSTITUTIONAL_META.university} • {INSTITUTIONAL_META.school}
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-brand-600">
+            {INSTITUTIONAL_META.university} • {INSTITUTIONAL_META.school}
+          </div>
+          <h1 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+            Course Overview: {INSTITUTIONAL_META.courseCode} — {INSTITUTIONAL_META.courseTitle}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            {INSTITUTIONAL_META.programme} ({INSTITUTIONAL_META.pattern}) • Category: Professional Core Course (PCC) •
+            Type: Theory + Laboratory • Prerequisites: Engineering Mechanics, Engineering Graphics/CAD, Basic Mathematics.
+          </p>
+          <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+            <strong>Curriculum Record Note (For Faculty Review):</strong> The official syllabus PDF/DOCX records{' '}
+            <code>Credit: 3 (3:0:0:0)</code>, <code>L: 3, T: 0, P: 2</code> (45 Classroom Instruction + 45 Self-Learning
+            hrs), whereas the KineLab Master Prompt specifies 4 Credits and 30 Laboratory Hours (corresponding to 2
+            hrs/week across 10 experiments). Both metrics are preserved transparently pending faculty confirmation.
+          </div>
         </div>
-        <h1 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
-          Course Overview: {INSTITUTIONAL_META.courseCode} — {INSTITUTIONAL_META.courseTitle}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          {INSTITUTIONAL_META.programme} ({INSTITUTIONAL_META.pattern}) • Category: Professional Core Course (PCC) •
-          Type: Theory + Laboratory • Prerequisites: Engineering Mechanics, Engineering Graphics/CAD, Basic Mathematics.
-        </p>
-        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-          <strong>Curriculum Record Note (For Faculty Review):</strong> The official syllabus PDF/DOCX records{' '}
-          <code>Credit: 3 (3:0:0:0)</code>, <code>L: 3, T: 0, P: 2</code> (45 Classroom Instruction + 45 Self-Learning
-          hrs), whereas the KineLab Master Prompt specifies 4 Credits and 30 Laboratory Hours (corresponding to 2
-          hrs/week across 10 experiments). Both metrics are preserved transparently pending faculty confirmation.
-        </div>
+        <img
+          src="./images/sanjivani-university-logo.png"
+          alt="Sanjivani University Logo"
+          className="h-24 w-24 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1.5 shadow-sm"
+        />
       </header>
+
+      <AuthorProfileSection />
 
       {/* Course Outcomes Table */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

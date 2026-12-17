@@ -4,6 +4,7 @@ import { ArrowRight, BookCheck, Compass, Cpu, FlaskConical, Gauge, Layers } from
 import { ALL_NAV_SECTIONS, INSTITUTIONAL_META } from '../data/navigation';
 import { COURSE_OUTCOMES } from '../data/syllabusData';
 import { StatusBadge } from '../components/StatusBadge';
+import { AuthorProfileSection } from '../components/AuthorProfileSection';
 
 export const HomePage: React.FC = () => {
   const unitItems = ALL_NAV_SECTIONS.filter((n) => n.category === 'Learning Units');
@@ -12,40 +13,50 @@ export const HomePage: React.FC = () => {
     <div className="space-y-8">
       {/* Institutional Hero */}
       <section className="bg-engineering-grid relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 p-6 text-white shadow-lg sm:p-10 dark:border-slate-800">
-        <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
-            <span>{INSTITUTIONAL_META.university}</span>
-            <span>•</span>
-            <span>{INSTITUTIONAL_META.pattern} ({INSTITUTIONAL_META.courseCode})</span>
+        <div className="flex flex-col-reverse gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+              <span>{INSTITUTIONAL_META.university}</span>
+              <span>•</span>
+              <span>{INSTITUTIONAL_META.pattern} ({INSTITUTIONAL_META.courseCode})</span>
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {INSTITUTIONAL_META.platformName}: {INSTITUTIONAL_META.courseTitle}
+            </h1>
+            <p className="text-sm font-medium text-amber-300 sm:text-base">{INSTITUTIONAL_META.tagline}</p>
+            <p className="text-sm leading-relaxed text-slate-200">
+              An Open Educational Resource (OER) digital textbook and deterministic virtual mechanism laboratory for
+              Second-Year B.Tech. Mechanical Engineering students. Built by{' '}
+              <strong>{INSTITUTIONAL_META.developer}</strong> ({INSTITUTIONAL_META.department}).
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                to="/syllabus"
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
+              >
+                Explore Curriculum Matrix <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/simulations"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                Open Simulation Lab (41 Sims)
+              </Link>
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                Student Dashboard
+              </Link>
+            </div>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {INSTITUTIONAL_META.platformName}: {INSTITUTIONAL_META.courseTitle}
-          </h1>
-          <p className="text-sm font-medium text-amber-300 sm:text-base">{INSTITUTIONAL_META.tagline}</p>
-          <p className="text-sm leading-relaxed text-slate-200">
-            An Open Educational Resource (OER) digital textbook and deterministic virtual mechanism laboratory for
-            Second-Year B.Tech. Mechanical Engineering students. Built by{' '}
-            <strong>{INSTITUTIONAL_META.developer}</strong> ({INSTITUTIONAL_META.department}).
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              to="/syllabus"
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
-            >
-              Explore Curriculum Matrix <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              to="/simulations"
-              className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-            >
-              Open Foundation Solver Lab
-            </Link>
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-            >
-              Student Dashboard
-            </Link>
+
+          <div className="flex shrink-0 items-center justify-center">
+            <img
+              src="./images/sanjivani-university-logo.png"
+              alt="Sanjivani University Logo"
+              className="h-28 w-28 rounded-2xl bg-white p-2 shadow-xl sm:h-36 sm:w-36 object-contain"
+            />
           </div>
         </div>
       </section>
@@ -95,7 +106,7 @@ export const HomePage: React.FC = () => {
                       {coInfo?.co} • BTL {coInfo?.btl}
                     </span>
                     <StatusBadge
-                      variant={idx <= 2 ? 'active' : 'unit-phase'}
+                      variant={unit.phaseStatus === 'active' ? 'active' : 'unit-phase'}
                       label={
                         idx === 0
                           ? 'Active (Unit I Complete)'
@@ -103,7 +114,9 @@ export const HomePage: React.FC = () => {
                           ? 'Active (Unit II Complete)'
                           : idx === 2
                           ? 'Active (Unit III Complete)'
-                          : `Phase ${idx + 2} Content`
+                          : idx === 3
+                          ? 'Active (Unit IV Complete)'
+                          : 'Active (Unit V Complete)'
                       }
                     />
                   </div>
@@ -160,20 +173,23 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      {/* Author & Institutional Profile */}
+      <AuthorProfileSection />
+
       {/* Resource Targets Summary */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-3 flex items-center gap-2">
           <Layers className="h-5 w-5 text-brand-600" />
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            Planned KineLab Resource Targets (Phases 2–7)
+            KineLab Delivered Open Educational Resources
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           {[
-            { icon: BookCheck, label: 'Learning Units', target: '5 Units (45 Hrs)' },
-            { icon: Gauge, label: 'Interactive Simulators', target: '35+ Solvers' },
+            { icon: BookCheck, label: 'Learning Units & Lectures', target: '5 Units (45 Lectures)' },
+            { icon: Gauge, label: 'Interactive Simulators', target: '41 Deterministic Sims' },
             { icon: FlaskConical, label: 'Virtual Labs / Case Studies', target: '10 Exps / 5 Cases' },
-            { icon: Layers, label: 'Numericals / Quizzes', target: '50+ Num / 250+ Qs' },
+            { icon: Layers, label: 'Numericals / Quizzes', target: '50 Num / 266+ Qs' },
           ].map((item) => (
             <div key={item.label} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
               <div className="font-bold text-slate-900 dark:text-white">{item.target}</div>
