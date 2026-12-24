@@ -371,9 +371,9 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
           {/* Toggle */}
           <g transform="translate(10,10)">
             <rect x="0" y="0" width="166" height="155" rx="10" className={`stroke-2 ${focusKey === 0 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
-            <line x1="16" y1="95" x2={16 + toggleState.pinP.x} y2={95 - toggleState.pinP.y} className="stroke-brand-600" strokeWidth="5" />
-            <line x1={16 + toggleState.pinP.x} y1={95 - toggleState.pinP.y} x2={16 + toggleState.sliderQ.x} y2="95" className="stroke-emerald-600" strokeWidth="5" />
-            <circle cx={16 + toggleState.pinP.x} cy={95 - toggleState.pinP.y} r="4" className="fill-rose-600" />
+            <line x1="16" y1="95" x2={16 + toggleState.pinJoint.x} y2={95 - toggleState.pinJoint.y} className="stroke-brand-600" strokeWidth="5" />
+            <line x1={16 + toggleState.pinJoint.x} y1={95 - toggleState.pinJoint.y} x2={16 + toggleState.jawPositionX} y2="95" className="stroke-emerald-600" strokeWidth="5" />
+            <circle cx={16 + toggleState.pinJoint.x} cy={95 - toggleState.pinJoint.y} r="4" className="fill-rose-600" />
             <text x="83" y="138" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
               Toggle IMA = {toggleState.idealMA.toFixed(2)}×
             </text>
