@@ -1,200 +1,426 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { Eye, Pause, Play } from 'lucide-react';
+import { useAnimationLoop } from '../hooks/useAnimationLoop';
+import {
+  solveEllipticalTrammel,
+  solveFourBarKinematics,
+  solveGenevaMechanism,
+  solveOldhamCoupling,
+  solveToggleMechanism,
+} from '../solvers/unit1Solvers';
 
 interface DiagramProps {
   topicId: string;
 }
 
 export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
+  const [playing, setPlaying] = useState(true);
+  const [phaseDeg, setPhaseDeg] = useState(35);
+  const [focusKey, setFocusKey] = useState<number>(0);
+  const [branch, setBranch] = useState<1 | -1>(1);
+
+  useAnimationLoop(playing, (dt) => {
+    setPhaseDeg((p) => (p + 55 * dt) % 360);
+  });
+
+  const rad = (phaseDeg * Math.PI) / 180;
+  const osc = Math.sin(rad); // -1 .. +1 smooth oscillation
+
+  // Precompute deterministic solver states when relevant
+  const fourBarState = useMemo(
+    () => solveFourBarKinematics({ L1: 140, L2: 50, L3: 125, L4: 95, theta2Deg: phaseDeg, branch }),
+    [phaseDeg, branch]
+  );
+
+  const trammelState = useMemo(
+    () => solveEllipticalTrammel({ linkLengthAB: 84, distFromSliderB: 58, thetaDeg: phaseDeg }),
+    [phaseDeg]
+  );
+
+  const oldhamState = useMemo(
+    () => solveOldhamCoupling({ shaftOffset: 30, inputAngleDeg: phaseDeg, discRadius: 42 }),
+    [phaseDeg]
+  );
+
+  const genevaState = useMemo(
+    () => solveGenevaMechanism({ slotsZ: 4, crankRadius: 34, driveAngleDeg: ((phaseDeg + 180) % 360) - 180 }),
+    [phaseDeg]
+  );
+
+  const toggleAlpha = 6 + 16 * (0.5 + 0.5 * osc);
+  const toggleState = useMemo(
+    () => solveToggleMechanism({ linkLength: 60, angleDeg: toggleAlpha, inputForceN: 100 }),
+    [toggleAlpha]
+  );
+
+  const renderToolbar = (title: string, pills: string[], extra?: React.ReactNode) => (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 text-xs dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setPlaying((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-md bg-brand-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-700"
+        >
+          {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+          {playing ? 'Pause Motion' : 'Animate'}
+        </button>
+        <span className="font-bold text-slate-700 dark:text-slate-200">{title}</span>
+        {extra}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {pills.map((label, idx) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => setFocusKey(idx)}
+            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+              focusKey === idx
+                ? 'bg-amber-500 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <Eye className="h-3 w-3" /> {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   if (topicId === 'u1-t1') {
+    const camScale = 1 + 0.35 * Math.sin(rad);
+    const followerY = 58 - 14 * Math.sin(rad);
+    const bendY = 48 + 14 * osc;
+    const notes = [
+      'Revolute Pin Pair (j₁ = 1, 1 DOF): Full surface cylindrical bore contact constrains X & Y translations; permits pure rotation θ.',
+      'Higher Pair Cam-Follower (j₂ = 1, 2 DOF): Line/point contact combines rolling + sliding; kept closed by external return spring.',
+      'Compliant Living Hinge: Elastic flexural bending eliminates pin backlash, assembly bolts, and joint lubrication.',
+    ];
     return (
-      <svg viewBox="0 0 520 175" className="mx-auto w-full max-w-2xl" role="img" aria-label="Lower vs Higher Kinematic Pairs and Compliant Flexure">
-        <g transform="translate(20,25)">
-          <rect x="0" y="0" width="145" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="25" y1="75" x2="72" y2="55" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
-          <line x1="72" y1="55" x2="120" y2="80" className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round" />
-          <circle cx="72" cy="55" r="7" className="fill-white stroke-slate-900" strokeWidth="2.5" />
-          <path d="M 60 35 A 16 16 0 0 1 85 35" className="fill-none stroke-amber-500" strokeWidth="2" />
-          <text x="72" y="108" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Revolute Pair (j₁ = 1, 1 DOF)</text>
-        </g>
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Interactive Pair & Link Inspector', ['Revolute Pair', 'Higher Pair Cam', 'Compliant Flexure'])}
+        <svg viewBox="0 0 540 190" className="w-full" role="img" aria-label="Animated lower vs higher pairs and compliant flexure">
+          {/* Revolute */}
+          <g transform="translate(15,15)">
+            <rect
+              x="0" y="0" width="155" height="160" rx="10"
+              className={`stroke-2 transition ${focusKey === 0 ? 'fill-amber-50/70 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <line x1="28" y1="95" x2="78" y2="62" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
+            <line
+              x1="78" y1="62"
+              x2={78 + 48 * Math.cos(0.45 * osc)}
+              y2={62 + 48 * Math.sin(0.45 * osc)}
+              className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round"
+            />
+            <circle cx="78" cy="62" r="7" className="fill-white stroke-slate-900" strokeWidth="2.5" />
+            <text x="77" y="138" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">
+              Revolute (j₁ = 1, 1 DOF)
+            </text>
+          </g>
 
-        <g transform="translate(185,25)">
-          <rect x="0" y="0" width="150" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <ellipse cx="62" cy="78" rx="34" ry="20" transform="rotate(-20 62 78)" className="fill-brand-500/20 stroke-brand-600" strokeWidth="2.5" />
-          <line x1="92" y1="22" x2="92" y2="62" className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
-          <circle cx="92" cy="62" r="4" className="fill-rose-600" />
-          <text x="75" y="112" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Higher Pair Point Contact (j₂ = 1)</text>
-        </g>
+          {/* Animated Cam Higher Pair */}
+          <g transform="translate(190,15)">
+            <rect
+              x="0" y="0" width="160" height="160" rx="10"
+              className={`stroke-2 transition ${focusKey === 1 ? 'fill-amber-50/70 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <g transform={`translate(76,88) rotate(${phaseDeg})`}>
+              <ellipse cx="0" cy="0" rx="30" ry="18" className="fill-brand-500/20 stroke-brand-600" strokeWidth="2.5" />
+              <circle cx="14" cy="0" r="2.5" className="fill-brand-700" />
+            </g>
+            <circle cx="76" cy="88" r="4" className="fill-slate-900 dark:fill-white" />
+            <line x1="76" y1={followerY - 34} x2="76" y2={followerY + (camScale > 1 ? 4 : 8)} className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="76" cy={followerY + 10} r="4.5" className="fill-rose-600 stroke-white" strokeWidth="1.5" />
+            <text x="80" y="138" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">
+              Higher Pair Cam (j₂ = 1)
+            </text>
+          </g>
 
-        <g transform="translate(355,25)">
-          <rect x="0" y="0" width="145" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <rect x="18" y="45" width="24" height="40" rx="3" className="fill-slate-700" />
-          <path d="M 42 65 Q 72 65 96 48" className="fill-none stroke-amber-500" strokeWidth="3.5" />
-          <rect x="96" y="34" width="28" height="28" rx="3" className="fill-emerald-600" />
-          <text x="72" y="110" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Compliant Living Hinge</text>
-        </g>
-      </svg>
-    );
-  }
-
-  if (topicId === 'u1-t2') {
-    return (
-      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Coincident ternary joint and Gruebler mobility cases">
-        <g transform="translate(20,20)">
-          <rect x="0" y="0" width="225" height="130" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="35" y1="85" x2="110" y2="45" className="stroke-brand-600" strokeWidth="5" />
-          <line x1="110" y1="45" x2="190" y2="75" className="stroke-emerald-600" strokeWidth="5" />
-          <line x1="110" y1="45" x2="115" y2="100" className="stroke-amber-500" strokeWidth="5" />
-          <circle cx="110" cy="45" r="7" className="fill-white stroke-rose-600" strokeWidth="2.5" />
-          <text x="112" y="120" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Ternary Pin (k = 3 links → j₁ = k − 1 = 2)</text>
-        </g>
-        <g transform="translate(265,20)">
-          <rect x="0" y="0" width="235" height="130" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="40" y1="92" x2="180" y2="92" className="stroke-slate-500" strokeWidth="3" strokeDasharray="4 3" />
-          <line x1="40" y1="92" x2="65" y2="38" className="stroke-brand-600" strokeWidth="4" />
-          <line x1="110" y1="92" x2="135" y2="38" className="stroke-brand-600" strokeWidth="4" />
-          <line x1="180" y1="92" x2="205" y2="38" className="stroke-brand-600" strokeWidth="4" />
-          <line x1="65" y1="38" x2="205" y2="38" className="stroke-emerald-600" strokeWidth="5" />
-          <text x="117" y="118" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Redundant Link Exception (M_formula = 0, Actual = 1)</text>
-        </g>
-      </svg>
-    );
-  }
-
-  if (topicId === 'u1-t3') {
-    return (
-      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Four-bar Grashof inversions and notation">
-        <rect x="15" y="15" width="490" height="140" rx="10" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-        <line x1="110" y1="125" x2="360" y2="125" className="stroke-slate-500" strokeDasharray="5 4" strokeWidth="2" />
-        <line x1="110" y1="125" x2="145" y2="55" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
-        <line x1="145" y1="55" x2="310" y2="42" className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round" />
-        <line x1="360" y1="125" x2="310" y2="42" className="stroke-amber-500" strokeWidth="6" strokeLinecap="round" />
-        <circle cx="110" cy="125" r="6" className="fill-slate-900 dark:fill-white" />
-        <circle cx="360" cy="125" r="6" className="fill-slate-900 dark:fill-white" />
-        <circle cx="145" cy="55" r="5" className="fill-white stroke-slate-900" strokeWidth="2" />
-        <circle cx="310" cy="42" r="5" className="fill-white stroke-slate-900" strokeWidth="2" />
-        <text x="108" y="143" className="fill-slate-700 text-xs font-bold dark:fill-slate-300">O₂ (Ground L₁)</text>
-        <text x="355" y="143" className="fill-slate-700 text-xs font-bold dark:fill-slate-300">O₄</text>
-        <text x="115" y="85" className="fill-brand-700 text-xs font-bold dark:fill-brand-300">L₂ (s)</text>
-        <text x="225" y="38" className="fill-emerald-700 text-xs font-bold dark:fill-emerald-300">Coupler L₃</text>
-        <text x="342" y="88" className="fill-amber-700 text-xs font-bold dark:fill-amber-300">L₄</text>
-      </svg>
-    );
-  }
-
-  if (topicId === 'u1-t4') {
-    return (
-      <svg viewBox="0 0 520 165" className="mx-auto w-full max-w-2xl" role="img" aria-label="Quick-return extreme tangent geometry">
-        <rect x="15" y="12" width="490" height="140" rx="10" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-        <circle cx="260" cy="65" r="38" className="fill-none stroke-slate-400" strokeWidth="1.5" />
-        <line x1="260" y1="132" x2="180" y2="30" className="stroke-emerald-600" strokeWidth="4" />
-        <line x1="260" y1="132" x2="340" y2="30" className="stroke-emerald-600" strokeWidth="4" />
-        <line x1="260" y1="65" x2="230" y2="41" className="stroke-brand-600" strokeWidth="3.5" />
-        <line x1="260" y1="65" x2="290" y2="41" className="stroke-brand-600" strokeWidth="3.5" />
-        <circle cx="260" cy="132" r="5" className="fill-slate-900 dark:fill-white" />
-        <circle cx="260" cy="65" r="5" className="fill-slate-900 dark:fill-white" />
-        <text x="268" y="136" className="fill-slate-700 text-[11px] font-bold dark:fill-slate-300">A (Slotted Lever Pivot)</text>
-        <text x="268" y="69" className="fill-slate-700 text-[11px] font-bold dark:fill-slate-300">C (Crank Centre)</text>
-        <text x="260" y="24" textAnchor="middle" className="fill-rose-600 text-[11px] font-bold">Return Arc β | Cutting Arc α = 360° − β</text>
-      </svg>
+          {/* Flexing Living Hinge */}
+          <g transform="translate(370,15)">
+            <rect
+              x="0" y="0" width="155" height="160" rx="10"
+              className={`stroke-2 transition ${focusKey === 2 ? 'fill-amber-50/70 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <rect x="20" y="54" width="24" height="44" rx="3" className="fill-slate-700" />
+            <path d={`M 44 76 Q 76 76 102 ${bendY + 14}`} className="fill-none stroke-amber-500" strokeWidth="4" />
+            <rect x="102" y={bendY} width="30" height="28" rx="4" className="fill-emerald-600" />
+            <text x="77" y="138" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">
+              Compliant Flexure
+            </text>
+          </g>
+        </svg>
+        <div className="mt-2 rounded-lg bg-brand-50/70 px-3 py-2 text-xs text-brand-950 dark:bg-brand-950/40 dark:text-brand-200">
+          {notes[focusKey % notes.length]}
+        </div>
+      </div>
     );
   }
 
   if (topicId === 'u1-apps') {
+    const boomAng = -0.75 + 0.22 * osc;
+    const stickAng = 0.45 - 0.3 * osc;
+    const bx = 42 + 72 * Math.cos(boomAng);
+    const by = 112 + 72 * Math.sin(boomAng);
+    const sx = bx + 66 * Math.cos(stickAng);
+    const sy = by + 66 * Math.sin(stickAng);
+    const deployT = 0.5 + 0.5 * osc; // 0 retracted .. 1 over-centre locked
+    const strutAngle = 0.2 + 1.37 * deployT; // sweeps up to vertical
+    const wheelX = 68 + 62 * Math.cos(strutAngle);
+    const wheelY = 30 + 78 * Math.sin(strutAngle);
     return (
-      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Excavator and landing gear kinematic abstraction">
-        <g transform="translate(15,15)">
-          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="25" y1="108" x2="85" y2="108" className="stroke-slate-600" strokeWidth="5" />
-          <line x1="40" y1="108" x2="95" y2="42" className="stroke-brand-600" strokeWidth="5" strokeLinecap="round" />
-          <line x1="95" y1="42" x2="170" y2="68" className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
-          <line x1="72" y1="108" x2="86" y2="68" className="stroke-amber-500" strokeWidth="4" />
-          <polygon points="170,68 205,78 188,104 166,88" className="fill-rose-500/25 stroke-rose-600" strokeWidth="2.5" />
-          <circle cx="40" cy="108" r="4.5" className="fill-slate-900 dark:fill-white" />
-          <circle cx="95" cy="42" r="4.5" className="fill-white stroke-slate-900" strokeWidth="2" />
-          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.1 Excavator: Open Arm + Closed Bucket Loops</text>
-        </g>
-        <g transform="translate(270,15)">
-          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="35" y1="30" x2="195" y2="30" className="stroke-slate-500" strokeDasharray="4 3" strokeWidth="2" />
-          <line x1="65" y1="30" x2="65" y2="108" className="stroke-brand-600" strokeWidth="6" />
-          <line x1="65" y1="75" x2="128" y2="52" className="stroke-emerald-600" strokeWidth="4.5" />
-          <line x1="128" y1="52" x2="175" y2="30" className="stroke-amber-500" strokeWidth="4.5" />
-          <circle cx="65" cy="112" r="14" className="fill-slate-800/80 stroke-slate-900" strokeWidth="2" />
-          <circle cx="128" cy="52" r="4.5" className="fill-rose-600 stroke-white" strokeWidth="1.5" />
-          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.2 Nose Gear: Over-Centre Brace Lock</text>
-        </g>
-      </svg>
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Animated Machine Abstractions', ['Excavator 3-DOF Arm', 'Landing Gear Toggle'])}
+        <svg viewBox="0 0 540 185" className="w-full" role="img" aria-label="Animated excavator and aircraft landing gear">
+          <g transform="translate(15,12)">
+            <rect
+              x="0" y="0" width="245" height="160" rx="10"
+              className={`stroke-2 ${focusKey === 0 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <line x1="20" y1="114" x2="88" y2="114" className="stroke-slate-700" strokeWidth="6" strokeLinecap="round" />
+            <line x1="42" y1="112" x2={bx} y2={by} className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
+            <line x1={bx} y1={by} x2={sx} y2={sy} className="stroke-emerald-600" strokeWidth="5.5" strokeLinecap="round" />
+            <line x1="72" y1="112" x2={(42 + bx) / 2} y2={(112 + by) / 2} className="stroke-amber-500" strokeWidth="4" />
+            <polygon points={`${sx},${sy} ${sx + 26},${sy + 6} ${sx + 14},${sy + 26} ${sx - 4},${sy + 14}`} className="fill-rose-500/30 stroke-rose-600" strokeWidth="2.5" />
+            <circle cx="42" cy="112" r="5" className="fill-slate-900 dark:fill-white" />
+            <circle cx={bx} cy={by} r="4.5" className="fill-white stroke-slate-900" strokeWidth="2" />
+            <text x="122" y="146" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Excavator: Serial Arm + Cylinder Loops (M = 3)
+            </text>
+          </g>
+          <g transform="translate(280,12)">
+            <rect
+              x="0" y="0" width="245" height="160" rx="10"
+              className={`stroke-2 ${focusKey === 1 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <line x1="30" y1="30" x2="215" y2="30" className="stroke-slate-400" strokeDasharray="4 3" strokeWidth="2" />
+            <line x1="68" y1="30" x2={wheelX} y2={wheelY} className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
+            <line x1={(68 + wheelX) / 2} y1={(30 + wheelY) / 2} x2="128" y2={30 + 26 * deployT} className="stroke-emerald-600" strokeWidth="4" />
+            <line x1="128" y1={30 + 26 * deployT} x2="180" y2="30" className="stroke-amber-500" strokeWidth="4" />
+            <circle cx={wheelX} cy={wheelY} r="13" className="fill-slate-800 stroke-slate-900" strokeWidth="2" />
+            <circle cx="128" cy={30 + 26 * deployT} r="4.5" className="fill-rose-600 stroke-white" strokeWidth="1.5" />
+            <text x="122" y="146" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Landing Gear: {deployT > 0.85 ? 'LOCKED Over-Centre!' : 'Retracting Cycle'}
+            </text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (topicId === 'u1-t2') {
+    const leanX = 28 * osc;
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Mobility Counting vs. Redundant Paradox', ['Coincident Pin (k=3)', 'Parallel Exception'])}
+        <svg viewBox="0 0 540 185" className="w-full" role="img" aria-label="Animated ternary joint vs parallelogram exception">
+          <g transform="translate(15,15)">
+            <rect
+              x="0" y="0" width="240" height="155" rx="10"
+              className={`stroke-2 ${focusKey === 0 ? 'fill-amber-50/70 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <line x1="35" y1="100" x2="115" y2="52" className="stroke-brand-600" strokeWidth="5.5" strokeLinecap="round" />
+            <line x1="115" y1="52" x2={185 + 10 * osc} y2={78 - 12 * osc} className="stroke-emerald-600" strokeWidth="5.5" strokeLinecap="round" />
+            <line x1="115" y1="52" x2={115 - 12 * osc} y2="110" className="stroke-amber-500" strokeWidth="5.5" strokeLinecap="round" />
+            <circle cx="115" cy="52" r="7.5" className="fill-white stroke-rose-600" strokeWidth="3" />
+            <text x="120" y="138" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">
+              Ternary Pin (k = 3 ⇒ j₁ = 2)
+            </text>
+          </g>
+          <g transform="translate(275,15)">
+            <rect
+              x="0" y="0" width="250" height="155" rx="10"
+              className={`stroke-2 ${focusKey === 1 ? 'fill-amber-50/70 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`}
+            />
+            <line x1="40" y1="105" x2="205" y2="105" className="stroke-slate-500" strokeDasharray="4 3" strokeWidth="2.5" />
+            {[45, 118, 191].map((bx) => (
+              <line key={bx} x1={bx} y1="105" x2={bx + leanX} y2="42" className="stroke-brand-600" strokeWidth="4.5" strokeLinecap="round" />
+            ))}
+            <line x1={45 + leanX} y1="42" x2={191 + leanX} y2="42" className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round" />
+            <text x="125" y="138" textAnchor="middle" className="fill-rose-600 text-[11px] font-bold">
+              Paradox: M_Kutzbach = 0, Moves at F = 1!
+            </text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (topicId === 'u1-t3') {
+    const sc = 1.65;
+    const ox = 135;
+    const oy = 148;
+    const fx = (x: number) => ox + x * sc;
+    const fy = (y: number) => oy - y * sc;
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar(
+          'Live Grashof Crank-Rocker & Assembly Modes',
+          [],
+          <button
+            type="button"
+            onClick={() => setBranch((b) => (b === 1 ? -1 : 1))}
+            className="rounded border border-emerald-400 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+          >
+            Mode: {branch === 1 ? 'Open (+1)' : 'Crossed (−1)'}
+          </button>
+        )}
+        <svg viewBox="0 0 520 190" className="w-full" role="img" aria-label="Live four-bar assembly and transmission angle">
+          <rect x="10" y="6" width="500" height="178" rx="10" className="fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700" />
+          <line x1={fx(fourBarState.O2.x)} y1={fy(fourBarState.O2.y)} x2={fx(fourBarState.O4.x)} y2={fy(fourBarState.O4.y)} className="stroke-slate-400" strokeDasharray="5 4" strokeWidth="2" />
+          <line x1={fx(fourBarState.O2.x)} y1={fy(fourBarState.O2.y)} x2={fx(fourBarState.A.x)} y2={fy(fourBarState.A.y)} className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
+          <line x1={fx(fourBarState.A.x)} y1={fy(fourBarState.A.y)} x2={fx(fourBarState.B.x)} y2={fy(fourBarState.B.y)} className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round" />
+          <line x1={fx(fourBarState.O4.x)} y1={fy(fourBarState.O4.y)} x2={fx(fourBarState.B.x)} y2={fy(fourBarState.B.y)} className="stroke-amber-500" strokeWidth="6" strokeLinecap="round" />
+          <circle cx={fx(fourBarState.O2.x)} cy={fy(fourBarState.O2.y)} r="6" className="fill-slate-900 dark:fill-white" />
+          <circle cx={fx(fourBarState.O4.x)} cy={fy(fourBarState.O4.y)} r="6" className="fill-slate-900 dark:fill-white" />
+          <circle cx={fx(fourBarState.A.x)} cy={fy(fourBarState.A.y)} r="5" className="fill-white stroke-brand-700" strokeWidth="2" />
+          <circle cx={fx(fourBarState.B.x)} cy={fy(fourBarState.B.y)} r="5" className="fill-white stroke-rose-600" strokeWidth="2" />
+          <text x="20" y="28" className="fill-brand-700 text-xs font-bold dark:fill-brand-300">
+            θ₂ = {Math.round(phaseDeg)}°  |  γ = {fourBarState.transmissionAngleDeg.toFixed(1)}°
+          </text>
+          <text x="260" y="172" textAnchor="middle" className="fill-slate-600 text-[11px] font-semibold dark:fill-slate-400">
+            Click "Mode: Open / Crossed" above to flip closure branches live!
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (topicId === 'u1-t4') {
+    const cx = 260;
+    const cy = 78;
+    const cr = 36;
+    const ax = cx + cr * Math.cos(rad);
+    const ay = cy - cr * Math.sin(rad);
+    const px = 260;
+    const py = 148;
+    const dirAng = Math.atan2(ay - py, ax - px);
+    const tx = px + 130 * Math.cos(dirAng);
+    const ty = py + 130 * Math.sin(dirAng);
+    const isReturn = Math.sin(rad) < -cr / 70;
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Animated Quick-Return Cutting vs. Return Stroke', [])}
+        <svg viewBox="0 0 520 175" className="w-full" role="img" aria-label="Animated quick return geometry">
+          <rect x="10" y="5" width="500" height="165" rx="10" className="fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700" />
+          <circle cx={cx} cy={cy} r={cr} className="fill-none stroke-slate-300 dark:stroke-slate-700" strokeDasharray="3 3" strokeWidth="1.5" />
+          <line x1={px} y1={py} x2={tx} y2={ty} className="stroke-emerald-600" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1={cx} y1={cy} x2={ax} y2={ay} className="stroke-brand-600" strokeWidth="4" strokeLinecap="round" />
+          <circle cx={ax} cy={ay} r="4.5" className="fill-rose-600 stroke-white" strokeWidth="1.5" />
+          <circle cx={px} cy={py} r="5" className="fill-slate-900 dark:fill-white" />
+          <circle cx={cx} cy={cy} r="5" className="fill-slate-900 dark:fill-white" />
+          <text x="260" y="22" textAnchor="middle" className={`text-xs font-bold ${isReturn ? 'fill-rose-600' : 'fill-emerald-600'}`}>
+            {isReturn ? 'FAST RETURN ARC (β = 120°)' : 'WORKING CUTTING ARC (α = 240°, Q = 2.0)'}
+          </text>
+        </svg>
+      </div>
     );
   }
 
   if (topicId === 'u1-doubleslider') {
+    const trx = 120;
+    const trY = 84;
+    const ocx = 395;
+    const ocY = 84;
     return (
-      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Double slider-crank elliptical trammel and Oldham Thales circle">
-        <g transform="translate(15,15)">
-          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <ellipse cx="115" cy="68" rx="68" ry="38" className="fill-none stroke-emerald-500" strokeDasharray="4 3" strokeWidth="2" />
-          <line x1="40" y1="68" x2="195" y2="68" className="stroke-slate-300 dark:stroke-slate-700" strokeWidth="5" />
-          <line x1="115" y1="15" x2="115" y2="115" className="stroke-slate-300 dark:stroke-slate-700" strokeWidth="5" />
-          <line x1="175" y1="68" x2="115" y2="25" className="stroke-brand-600" strokeWidth="4" />
-          <circle cx="152" cy="51" r="4.5" className="fill-emerald-600" />
-          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.6 Elliptical Trammel (x/a)²+(y/b)²=1</text>
-        </g>
-        <g transform="translate(270,15)">
-          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <circle cx="118" cy="68" r="24" className="fill-none stroke-rose-400" strokeDasharray="3 3" strokeWidth="1.5" />
-          <circle cx="132" cy="50" r="36" className="fill-amber-500/15 stroke-amber-500" strokeWidth="2" />
-          <line x1="94" y1="68" x2="132" y2="50" className="stroke-brand-600" strokeWidth="4" />
-          <line x1="142" y1="68" x2="132" y2="50" className="stroke-emerald-600" strokeWidth="4" />
-          <circle cx="94" cy="68" r="4.5" className="fill-brand-700" />
-          <circle cx="142" cy="68" r="4.5" className="fill-emerald-700" />
-          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.7 Oldham Coupling Thales 90° Orbit</text>
-        </g>
-      </svg>
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Animated 2R2P Double Slider-Crank Inversions', ['Elliptical Trammel', 'Oldham Thales Orbit'])}
+        <svg viewBox="0 0 540 175" className="w-full" role="img" aria-label="Animated double slider mechanisms">
+          <g transform="translate(10,8)">
+            <rect x="0" y="0" width="248" height="158" rx="10" className={`stroke-2 ${focusKey === 0 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
+            <ellipse cx={trx} cy={trY - 8} rx="58" ry="26" className="fill-none stroke-emerald-500" strokeDasharray="4 3" strokeWidth="2" />
+            <line x1={trx - 92} y1={trY - 8} x2={trx + 92} y2={trY - 8} className="stroke-slate-200 dark:stroke-slate-700" strokeWidth="7" />
+            <line x1={trx} y1={trY - 62} x2={trx} y2={trY + 46} className="stroke-slate-200 dark:stroke-slate-700" strokeWidth="7" />
+            <line x1={trx + trammelState.sliderA.x} y1={trY - 8 - trammelState.sliderA.y} x2={trx + trammelState.sliderB.x} y2={trY - 8 - trammelState.sliderB.y} className="stroke-brand-600" strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx={trx + trammelState.tracerP.x} cy={trY - 8 - trammelState.tracerP.y} r="5" className="fill-emerald-600 stroke-white" strokeWidth="1.5" />
+            <text x="124" y="144" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Trammel Tracing Ellipse (x/a)² + (y/b)² = 1
+            </text>
+          </g>
+          <g transform="translate(278,8)">
+            <rect x="0" y="0" width="250" height="158" rx="10" className={`stroke-2 ${focusKey === 1 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
+            <circle cx={ocx - 278} cy={ocY - 8} r="15" className="fill-none stroke-rose-400" strokeDasharray="3 3" strokeWidth="1.5" />
+            <circle cx={ocx - 278 + oldhamState.discCenter.x} cy={ocY - 8 - oldhamState.discCenter.y} r="36" className="fill-amber-500/15 stroke-amber-500" strokeWidth="2" />
+            <circle cx={ocx - 278 - 15} cy={ocY - 8} r="4.5" className="fill-brand-700" />
+            <circle cx={ocx - 278 + 15} cy={ocY - 8} r="4.5" className="fill-emerald-700" />
+            <circle cx={ocx - 278 + oldhamState.discCenter.x} cy={ocY - 8 - oldhamState.discCenter.y} r="4" className="fill-rose-600" />
+            <text x="125" y="144" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Oldham: C Orbits Thales Circle at 2ω
+            </text>
+          </g>
+        </svg>
+      </div>
     );
   }
 
   if (topicId === 'u1-special') {
+    const peauTh = 0.45 * osc;
+    const ox = 25;
+    const oy = 74;
+    const cdist = 52;
+    const cx = ox + cdist * Math.cos(peauTh);
+    const cy = oy + cdist * Math.sin(peauTh);
+    // Inversor bar lengths r_long=88, r_rhom=34
+    const pdist = (88 * 88 - 34 * 34) / Math.max(2 * cdist * Math.cos(peauTh), 1);
+    const px = ox + Math.min(130, pdist);
+    const py = oy;
     return (
-      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Toggle press, Geneva dial and Peaucellier inversor">
-        <g transform="translate(15,15)">
-          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <line x1="20" y1="88" x2="77" y2="70" className="stroke-brand-600" strokeWidth="5" />
-          <line x1="77" y1="70" x2="135" y2="88" className="stroke-emerald-600" strokeWidth="5" />
-          <line x1="77" y1="24" x2="77" y2="70" className="stroke-amber-500" strokeWidth="3.5" />
-          <circle cx="20" cy="88" r="4.5" className="fill-slate-900 dark:fill-white" />
-          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Toggle IMA = 1/(2 tan α)</text>
-        </g>
-        <g transform="translate(182,15)">
-          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <circle cx="95" cy="64" r="34" className="fill-emerald-500/15 stroke-emerald-600" strokeWidth="2" />
-          <line x1="95" y1="30" x2="95" y2="98" className="stroke-slate-600" strokeWidth="2" />
-          <line x1="61" y1="64" x2="129" y2="64" className="stroke-slate-600" strokeWidth="2" />
-          <line x1="35" y1="64" x2="65" y2="64" className="stroke-brand-600" strokeWidth="4" />
-          <circle cx="65" cy="64" r="4" className="fill-rose-600" />
-          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Geneva Intermittent Index</text>
-        </g>
-        <g transform="translate(350,15)">
-          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-          <polygon points="82,62 110,38 134,62 110,86" className="fill-none stroke-emerald-600" strokeWidth="2.5" />
-          <line x1="25" y1="62" x2="110" y2="38" className="stroke-brand-600" strokeWidth="2.5" />
-          <line x1="25" y1="62" x2="110" y2="86" className="stroke-brand-600" strokeWidth="2.5" />
-          <line x1="134" y1="22" x2="134" y2="104" className="stroke-rose-500" strokeDasharray="3 3" strokeWidth="2" />
-          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Peaucellier Exact Line</text>
-        </g>
-      </svg>
+      <div className="mx-auto w-full max-w-3xl">
+        {renderToolbar('Live Special Mechanisms', ['Toggle Press', 'Geneva Wheel', 'Peaucellier Inversor'])}
+        <svg viewBox="0 0 540 175" className="w-full" role="img" aria-label="Animated special purpose mechanisms">
+          {/* Toggle */}
+          <g transform="translate(10,10)">
+            <rect x="0" y="0" width="166" height="155" rx="10" className={`stroke-2 ${focusKey === 0 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
+            <line x1="16" y1="95" x2={16 + toggleState.pinP.x} y2={95 - toggleState.pinP.y} className="stroke-brand-600" strokeWidth="5" />
+            <line x1={16 + toggleState.pinP.x} y1={95 - toggleState.pinP.y} x2={16 + toggleState.sliderQ.x} y2="95" className="stroke-emerald-600" strokeWidth="5" />
+            <circle cx={16 + toggleState.pinP.x} cy={95 - toggleState.pinP.y} r="4" className="fill-rose-600" />
+            <text x="83" y="138" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Toggle IMA = {toggleState.idealMA.toFixed(2)}×
+            </text>
+          </g>
+          {/* Geneva */}
+          <g transform="translate(187,10)">
+            <rect x="0" y="0" width="166" height="155" rx="10" className={`stroke-2 ${focusKey === 1 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
+            <circle cx="102" cy="72" r="36" className="fill-emerald-500/15 stroke-emerald-600" strokeWidth="2" />
+            {[0, 90, 180, 270].map((a) => {
+              const gRad = ((a + genevaState.wheelAngleDeg) * Math.PI) / 180;
+              return <line key={a} x1="102" y1="72" x2={102 + 34 * Math.cos(gRad)} y2={72 - 34 * Math.sin(gRad)} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="2.5" />;
+            })}
+            <line x1="48" y1="72" x2={48 + genevaState.drivePinPos.x} y2={72 - genevaState.drivePinPos.y} className="stroke-brand-600" strokeWidth="4" />
+            <circle cx={48 + genevaState.drivePinPos.x} cy={72 - genevaState.drivePinPos.y} r="4" className="fill-rose-600" />
+            <text x="83" y="138" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Geneva: {genevaState.isEngaged ? 'INDEXING' : 'DWELL LOCK'}
+            </text>
+          </g>
+          {/* Peaucellier */}
+          <g transform="translate(364,10)">
+            <rect x="0" y="0" width="166" height="155" rx="10" className={`stroke-2 ${focusKey === 2 ? 'fill-amber-50/60 stroke-amber-500 dark:fill-amber-950/30' : 'fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700'}`} />
+            <line x1={px} y1="22" x2={px} y2="122" className="stroke-rose-500" strokeDasharray="3 3" strokeWidth="2" />
+            <line x1={ox} y1={oy} x2={cx} y2={cy} className="stroke-brand-600" strokeWidth="3.5" />
+            <line x1={cx} y1={cy} x2={px} y2={py} className="stroke-emerald-600" strokeWidth="3.5" />
+            <circle cx={px} cy={py} r="4.5" className="fill-rose-600" />
+            <text x="83" y="138" textAnchor="middle" className="fill-slate-800 text-[10.5px] font-bold dark:fill-slate-200">
+              Peaucellier Exact Line
+            </text>
+          </g>
+        </svg>
+      </div>
     );
   }
 
   return (
-    <svg viewBox="0 0 520 165" className="mx-auto w-full max-w-2xl" role="img" aria-label="Dead centre vs transmission angle diagram">
-      <rect x="15" y="12" width="490" height="140" rx="10" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
-      <line x1="80" y1="115" x2="180" y2="75" className="stroke-brand-600" strokeWidth="5" />
-      <line x1="180" y1="75" x2="310" y2="40" className="stroke-emerald-600" strokeWidth="5" />
-      <line x1="390" y1="115" x2="310" y2="40" className="stroke-amber-500" strokeWidth="5" />
-      <path d="M 290 46 A 22 22 0 0 0 326 54" className="fill-none stroke-rose-600" strokeWidth="2.5" />
-      <text x="310" y="28" textAnchor="middle" className="fill-rose-600 text-xs font-bold">γ (Optimal = 90°, Min ≥ 45°)</text>
-      <circle cx="80" cy="115" r="5" className="fill-slate-900 dark:fill-white" />
-      <circle cx="390" cy="115" r="5" className="fill-slate-900 dark:fill-white" />
-    </svg>
+    <div className="mx-auto w-full max-w-3xl">
+      {renderToolbar('Animated Transmission Angle Zone (45°–135°)', [])}
+      <svg viewBox="0 0 520 175" className="w-full" role="img" aria-label="Animated transmission angle quality indicator">
+        <rect x="10" y="5" width="500" height="165" rx="10" className="fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700" />
+        <line x1={135 + fourBarState.O2.x * 1.5} y1={142 - fourBarState.O2.y * 1.5} x2={135 + fourBarState.A.x * 1.5} y2={142 - fourBarState.A.y * 1.5} className="stroke-brand-600" strokeWidth="5.5" strokeLinecap="round" />
+        <line x1={135 + fourBarState.A.x * 1.5} y1={142 - fourBarState.A.y * 1.5} x2={135 + fourBarState.B.x * 1.5} y2={142 - fourBarState.B.y * 1.5} className="stroke-emerald-600" strokeWidth="5.5" strokeLinecap="round" />
+        <line x1={135 + fourBarState.O4.x * 1.5} y1={142 - fourBarState.O4.y * 1.5} x2={135 + fourBarState.B.x * 1.5} y2={142 - fourBarState.B.y * 1.5} className="stroke-amber-500" strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx={135 + fourBarState.B.x * 1.5} cy={142 - fourBarState.B.y * 1.5} r="5.5" className={fourBarState.transmissionAngleDeg >= 45 && fourBarState.transmissionAngleDeg <= 135 ? 'fill-emerald-500' : 'fill-rose-600'} />
+        <text x="260" y="28" textAnchor="middle" className="fill-slate-800 text-xs font-bold dark:fill-slate-200">
+          Live γ = {fourBarState.transmissionAngleDeg.toFixed(1)}° ({fourBarState.transmissionAngleDeg >= 45 ? 'Optimal Safe Zone' : 'Binding Risk!'})
+        </text>
+      </svg>
+    </div>
   );
 };
