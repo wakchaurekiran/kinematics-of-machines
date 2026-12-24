@@ -230,7 +230,7 @@ export const Unit1Page: React.FC<Props> = ({ progress, onToggleProgress, onSaveQ
             { id: 'research' as const, label: 'Research Spotlights' },
             { id: 'lab-challenges' as const, label: 'Virtual Lab & Challenges' },
             { id: 'quizzes' as const, label: 'Quizzes 1–5 (65 Qs)' },
-            { id: 'downloads' as const, label: 'Downloads → Unit I (7 PDFs)' },
+            { id: 'downloads' as const, label: 'Downloads → Unit I (7 PDFs + PPTX)' },
           ].map((tab) => (
             <button
               key={tab.id}

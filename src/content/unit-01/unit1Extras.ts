@@ -241,4 +241,12 @@ export const UNIT1_DOWNLOAD_PDFS: Unit1DownloadPdf[] = [
     pagesNote: 'A4 • Compact Rapid Revision',
     highlights: ['Common exam traps checklist', 'Inversion cheat table', 'Last-minute verification rules'],
   },
+  {
+    id: 'pptx-deck',
+    filename: 'Unit_01_Lecture_Presentation.pptx',
+    title: 'Unit 01 — Aligned Classroom Lecture Deck (32 Slides)',
+    description: 'Systematic 16:9 PowerPoint presentation aligned with unit_1_final.pptx, 11 teaching sessions, NPTEL Lec 1–7 & 9, diagrams, and solved problems.',
+    pagesNote: '16:9 PPTX • 32 Teaching Slides',
+    highlights: ['Clean custom kinematic diagrams', 'PPTX Slides 78, 80, 81 & NPTEL solutions', 'Robot DOF, Correction Log & IEEE refs'],
+  },
 ];
