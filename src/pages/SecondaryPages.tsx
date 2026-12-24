@@ -17,7 +17,7 @@ export const SimulationsPage: React.FC<{
       <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Interactive Simulation Laboratory</h1>
-          <StatusBadge variant="active" label="All 41 Deterministic Unit I–V Simulators Active" />
+          <StatusBadge variant="active" label="All 49 Deterministic Unit I–V Simulators Active" />
         </div>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Every simulator wraps pure TypeScript mathematical solvers in <code>src/solvers/</code> with explicit assembly,

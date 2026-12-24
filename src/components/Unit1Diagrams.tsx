@@ -8,17 +8,15 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
   if (topicId === 'u1-t1') {
     return (
       <svg viewBox="0 0 520 175" className="mx-auto w-full max-w-2xl" role="img" aria-label="Lower vs Higher Kinematic Pairs and Compliant Flexure">
-        {/* Revolute Pair */}
         <g transform="translate(20,25)">
           <rect x="0" y="0" width="145" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
           <line x1="25" y1="75" x2="72" y2="55" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round" />
           <line x1="72" y1="55" x2="120" y2="80" className="stroke-emerald-600" strokeWidth="6" strokeLinecap="round" />
           <circle cx="72" cy="55" r="7" className="fill-white stroke-slate-900" strokeWidth="2.5" />
-          <path d="M 60 35 A 16 16 0 0 1 85 35" className="fill-none stroke-amber-500" strokeWidth="2" markerEnd="url(#arrow)" />
+          <path d="M 60 35 A 16 16 0 0 1 85 35" className="fill-none stroke-amber-500" strokeWidth="2" />
           <text x="72" y="108" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Revolute Pair (j₁ = 1, 1 DOF)</text>
         </g>
 
-        {/* Higher Pair Cam-Follower */}
         <g transform="translate(185,25)">
           <rect x="0" y="0" width="150" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
           <ellipse cx="62" cy="78" rx="34" ry="20" transform="rotate(-20 62 78)" className="fill-brand-500/20 stroke-brand-600" strokeWidth="2.5" />
@@ -27,7 +25,6 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
           <text x="75" y="112" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Higher Pair Point Contact (j₂ = 1)</text>
         </g>
 
-        {/* Compliant Flexure */}
         <g transform="translate(355,25)">
           <rect x="0" y="0" width="145" height="125" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
           <rect x="18" y="45" width="24" height="40" rx="3" className="fill-slate-700" />
@@ -42,7 +39,6 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
   if (topicId === 'u1-t2') {
     return (
       <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Coincident ternary joint and Gruebler mobility cases">
-        {/* Binary vs Ternary Joint */}
         <g transform="translate(20,20)">
           <rect x="0" y="0" width="225" height="130" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
           <line x1="35" y1="85" x2="110" y2="45" className="stroke-brand-600" strokeWidth="5" />
@@ -51,7 +47,6 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
           <circle cx="110" cy="45" r="7" className="fill-white stroke-rose-600" strokeWidth="2.5" />
           <text x="112" y="120" textAnchor="middle" className="fill-slate-800 text-[11px] font-bold dark:fill-slate-200">Ternary Pin (k = 3 links → j₁ = k − 1 = 2)</text>
         </g>
-        {/* Parallelogram Exception */}
         <g transform="translate(265,20)">
           <rect x="0" y="0" width="235" height="130" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
           <line x1="40" y1="92" x2="180" y2="92" className="stroke-slate-500" strokeWidth="3" strokeDasharray="4 3" />
@@ -100,6 +95,92 @@ export const Unit1Diagram: React.FC<DiagramProps> = ({ topicId }) => {
         <text x="268" y="136" className="fill-slate-700 text-[11px] font-bold dark:fill-slate-300">A (Slotted Lever Pivot)</text>
         <text x="268" y="69" className="fill-slate-700 text-[11px] font-bold dark:fill-slate-300">C (Crank Centre)</text>
         <text x="260" y="24" textAnchor="middle" className="fill-rose-600 text-[11px] font-bold">Return Arc β | Cutting Arc α = 360° − β</text>
+      </svg>
+    );
+  }
+
+  if (topicId === 'u1-apps') {
+    return (
+      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Excavator and landing gear kinematic abstraction">
+        <g transform="translate(15,15)">
+          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <line x1="25" y1="108" x2="85" y2="108" className="stroke-slate-600" strokeWidth="5" />
+          <line x1="40" y1="108" x2="95" y2="42" className="stroke-brand-600" strokeWidth="5" strokeLinecap="round" />
+          <line x1="95" y1="42" x2="170" y2="68" className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
+          <line x1="72" y1="108" x2="86" y2="68" className="stroke-amber-500" strokeWidth="4" />
+          <polygon points="170,68 205,78 188,104 166,88" className="fill-rose-500/25 stroke-rose-600" strokeWidth="2.5" />
+          <circle cx="40" cy="108" r="4.5" className="fill-slate-900 dark:fill-white" />
+          <circle cx="95" cy="42" r="4.5" className="fill-white stroke-slate-900" strokeWidth="2" />
+          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.1 Excavator: Open Arm + Closed Bucket Loops</text>
+        </g>
+        <g transform="translate(270,15)">
+          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <line x1="35" y1="30" x2="195" y2="30" className="stroke-slate-500" strokeDasharray="4 3" strokeWidth="2" />
+          <line x1="65" y1="30" x2="65" y2="108" className="stroke-brand-600" strokeWidth="6" />
+          <line x1="65" y1="75" x2="128" y2="52" className="stroke-emerald-600" strokeWidth="4.5" />
+          <line x1="128" y1="52" x2="175" y2="30" className="stroke-amber-500" strokeWidth="4.5" />
+          <circle cx="65" cy="112" r="14" className="fill-slate-800/80 stroke-slate-900" strokeWidth="2" />
+          <circle cx="128" cy="52" r="4.5" className="fill-rose-600 stroke-white" strokeWidth="1.5" />
+          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.2 Nose Gear: Over-Centre Brace Lock</text>
+        </g>
+      </svg>
+    );
+  }
+
+  if (topicId === 'u1-doubleslider') {
+    return (
+      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Double slider-crank elliptical trammel and Oldham Thales circle">
+        <g transform="translate(15,15)">
+          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <ellipse cx="115" cy="68" rx="68" ry="38" className="fill-none stroke-emerald-500" strokeDasharray="4 3" strokeWidth="2" />
+          <line x1="40" y1="68" x2="195" y2="68" className="stroke-slate-300 dark:stroke-slate-700" strokeWidth="5" />
+          <line x1="115" y1="15" x2="115" y2="115" className="stroke-slate-300 dark:stroke-slate-700" strokeWidth="5" />
+          <line x1="175" y1="68" x2="115" y2="25" className="stroke-brand-600" strokeWidth="4" />
+          <circle cx="152" cy="51" r="4.5" className="fill-emerald-600" />
+          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.6 Elliptical Trammel (x/a)²+(y/b)²=1</text>
+        </g>
+        <g transform="translate(270,15)">
+          <rect x="0" y="0" width="235" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <circle cx="118" cy="68" r="24" className="fill-none stroke-rose-400" strokeDasharray="3 3" strokeWidth="1.5" />
+          <circle cx="132" cy="50" r="36" className="fill-amber-500/15 stroke-amber-500" strokeWidth="2" />
+          <line x1="94" y1="68" x2="132" y2="50" className="stroke-brand-600" strokeWidth="4" />
+          <line x1="142" y1="68" x2="132" y2="50" className="stroke-emerald-600" strokeWidth="4" />
+          <circle cx="94" cy="68" r="4.5" className="fill-brand-700" />
+          <circle cx="142" cy="68" r="4.5" className="fill-emerald-700" />
+          <text x="118" y="130" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Fig. 1.7 Oldham Coupling Thales 90° Orbit</text>
+        </g>
+      </svg>
+    );
+  }
+
+  if (topicId === 'u1-special') {
+    return (
+      <svg viewBox="0 0 520 170" className="mx-auto w-full max-w-2xl" role="img" aria-label="Toggle press, Geneva dial and Peaucellier inversor">
+        <g transform="translate(15,15)">
+          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <line x1="20" y1="88" x2="77" y2="70" className="stroke-brand-600" strokeWidth="5" />
+          <line x1="77" y1="70" x2="135" y2="88" className="stroke-emerald-600" strokeWidth="5" />
+          <line x1="77" y1="24" x2="77" y2="70" className="stroke-amber-500" strokeWidth="3.5" />
+          <circle cx="20" cy="88" r="4.5" className="fill-slate-900 dark:fill-white" />
+          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Toggle IMA = 1/(2 tan α)</text>
+        </g>
+        <g transform="translate(182,15)">
+          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <circle cx="95" cy="64" r="34" className="fill-emerald-500/15 stroke-emerald-600" strokeWidth="2" />
+          <line x1="95" y1="30" x2="95" y2="98" className="stroke-slate-600" strokeWidth="2" />
+          <line x1="61" y1="64" x2="129" y2="64" className="stroke-slate-600" strokeWidth="2" />
+          <line x1="35" y1="64" x2="65" y2="64" className="stroke-brand-600" strokeWidth="4" />
+          <circle cx="65" cy="64" r="4" className="fill-rose-600" />
+          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Geneva Intermittent Index</text>
+        </g>
+        <g transform="translate(350,15)">
+          <rect x="0" y="0" width="155" height="140" rx="8" className="fill-slate-50 stroke-slate-200 dark:fill-slate-950 dark:stroke-slate-700" />
+          <polygon points="82,62 110,38 134,62 110,86" className="fill-none stroke-emerald-600" strokeWidth="2.5" />
+          <line x1="25" y1="62" x2="110" y2="38" className="stroke-brand-600" strokeWidth="2.5" />
+          <line x1="25" y1="62" x2="110" y2="86" className="stroke-brand-600" strokeWidth="2.5" />
+          <line x1="134" y1="22" x2="134" y2="104" className="stroke-rose-500" strokeDasharray="3 3" strokeWidth="2" />
+          <text x="77" y="128" textAnchor="middle" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">Peaucellier Exact Line</text>
+        </g>
       </svg>
     );
   }

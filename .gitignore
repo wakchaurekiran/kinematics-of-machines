@@ -22,8 +22,10 @@ reference-books/
 *.doc
 !public/datasets/*.csv
 !public/models/*.stl
+!public/downloads/unit-01/*.pdf
 
 # Logs & OS files
+scripts/.cache/
 logs/
 *.log
 npm-debug.log*

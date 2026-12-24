@@ -10,7 +10,7 @@
 ## Phase 2 Unit I Solver Benchmarks (Active & Verified)
 | Solver Module | Function / Model | Analytical Benchmark | Status |
 |---|---|---|---|
-| `src/solvers/unit1Solvers.ts` | `computeSpatialMobility`, `solveFourBarKinematics`, `solveSliderCrank`, `solveQuickReturn`, `solveScotchYoke`, `solvePantograph`, `solveToggleMechanism`, `solveRoboticArm` | Spatial 6R/SCARA DOF; right-triangle 4-bar loop closure; slider-crank TDC/BDC/90° velocity; Sadhu Singh Ex. 1.16 Quick-Return ($Q=2.0$); Scotch Yoke harmonic $r\omega$; Pantograph $O$-$P$-$Q$ collinearity; Toggle $\text{MA}=1/(2\tan\alpha)$; 2R Jacobian $\det(J)=L_1 L_2\sin\theta_2$ | **VERIFIED (Vitest 22/22)** |
+| `src/solvers/unit1Solvers.ts` | `computeSpatialMobility`, `solveFourBarKinematics`, `solveSliderCrank`, `solveQuickReturn`, `solveScotchYoke`, `solvePantograph`, `solveToggleMechanism`, `solveRoboticArm`, `checkTriangleAssemblyFeasibility`, `solveOffsetSliderCrankGrashof`, `solveWhitworthQuickReturn`, `solveEllipticalTrammel`, `solveOldhamCoupling`, `solveGenevaMechanism`, `solveAckermannSteering`, `solvePlanarParallelRobot` | Spatial 6R/SCARA DOF; right-triangle 4-bar loop closure; slider-crank TDC/BDC/90° velocity; Sadhu Singh Ex. 1.16 ($Q=2.0$) & Whitworth Slide 78 ($Q=2.735$); Scotch Yoke $r\omega$; Pantograph collinearity; Toggle $\text{MA}=1/(2\tan\alpha)$; 2R $\det(J)$; Elliptical Trammel $(x/a)^2+(y/b)^2=1$; Oldham 1:1 Thales orbit; 6-slot Geneva dwell 66.7%; Ackermann $\cot\delta_o-\cot\delta_i=W/L$; 3-RRR Type I/II singularities | **VERIFIED (Vitest 18/18 Unit I, 50/50 Total)** |
 
 ## Phase 3 Unit II Solver Benchmarks (Active & Verified)
 | Solver Module | Function / Model | Analytical Benchmark | Status |

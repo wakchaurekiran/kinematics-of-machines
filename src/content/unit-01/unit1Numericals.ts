@@ -15,6 +15,9 @@ export interface SolvedNumericalProblem {
   interpretation: string;
   commonMistakes: string[];
   citation: string;
+  hint?: string;
+  linkJointTable?: { element: string; count: string; role: string }[];
+  similarVariant?: { question: string; answer: string };
 }
 
 export const UNIT1_NUMERICALS: SolvedNumericalProblem[] = [

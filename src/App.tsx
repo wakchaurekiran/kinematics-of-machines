@@ -30,15 +30,23 @@ import { LecturePage } from './pages/LecturePage';
 import { CaseStudy1Robots } from './case-studies/CaseStudy1Robots';
 import { SolvedNumericalsSection } from './components/SolvedNumericalsSection';
 import { UNIT1_NUMERICALS } from './content/unit-01/unit1Numericals';
+import { AckermannSteeringSim } from './simulations/unit1/AckermannSteeringSim';
 import { DofCalculatorSim } from './simulations/unit1/DofCalculatorSim';
+import { EllipticalTrammelSim } from './simulations/unit1/EllipticalTrammelSim';
 import { FourBarSim } from './simulations/unit1/FourBarSim';
+import { GenevaMechanismSim } from './simulations/unit1/GenevaMechanismSim';
 import { GrashofExplorerSim } from './simulations/unit1/GrashofExplorerSim';
+import { LinkageSandboxSim } from './simulations/unit1/LinkageSandboxSim';
+import { OldhamCouplingSim } from './simulations/unit1/OldhamCouplingSim';
 import { PantographSim } from './simulations/unit1/PantographSim';
+import { PlanarParallelRobotSim } from './simulations/unit1/PlanarParallelRobotSim';
 import { QuickReturnSim } from './simulations/unit1/QuickReturnSim';
 import { RoboticArmSim } from './simulations/unit1/RoboticArmSim';
 import { ScotchYokeSim } from './simulations/unit1/ScotchYokeSim';
 import { SliderCrankSim } from './simulations/unit1/SliderCrankSim';
 import { ToggleMechanismSim } from './simulations/unit1/ToggleMechanismSim';
+import { TransmissionAngleExplorerSim } from './simulations/unit1/TransmissionAngleExplorerSim';
+import { WhitworthQuickReturnSim } from './simulations/unit1/WhitworthQuickReturnSim';
 import { Unit1Page } from './pages/Unit1Page';
 import { CaseStudy2MotionCad } from './case-studies/CaseStudy2MotionCad';
 import { UNIT2_NUMERICALS } from './content/unit-02/unit2Numericals';
@@ -253,6 +261,38 @@ export const App: React.FC = () => {
                 <RoboticArmSim
                   isCompleted={progress.completedSimulations.includes('u1-robotic-arm')}
                   onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-robotic-arm')}
+                />
+                <WhitworthQuickReturnSim
+                  isCompleted={progress.completedSimulations.includes('u1-whitworth')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-whitworth')}
+                />
+                <EllipticalTrammelSim
+                  isCompleted={progress.completedSimulations.includes('u1-elliptical-trammel')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-elliptical-trammel')}
+                />
+                <OldhamCouplingSim
+                  isCompleted={progress.completedSimulations.includes('u1-oldham-coupling')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-oldham-coupling')}
+                />
+                <GenevaMechanismSim
+                  isCompleted={progress.completedSimulations.includes('u1-geneva-mechanism')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-geneva-mechanism')}
+                />
+                <AckermannSteeringSim
+                  isCompleted={progress.completedSimulations.includes('u1-ackermann-steering')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-ackermann-steering')}
+                />
+                <PlanarParallelRobotSim
+                  isCompleted={progress.completedSimulations.includes('u1-planar-parallel-robot')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-planar-parallel-robot')}
+                />
+                <LinkageSandboxSim
+                  isCompleted={progress.completedSimulations.includes('u1-linkage-sandbox')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-linkage-sandbox')}
+                />
+                <TransmissionAngleExplorerSim
+                  isCompleted={progress.completedSimulations.includes('u1-transmission-angle')}
+                  onMarkCompleted={() => handleToggleProgress('completedSimulations', 'u1-transmission-angle')}
                 />
                 <VectorLoopSolverSim
                   isCompleted={progress.completedSimulations.includes('u2-vector-loop')}

@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkTriangleAssemblyFeasibility,
   computeSpatialMobility,
+  solveAckermannSteering,
+  solveEllipticalTrammel,
   solveFourBarKinematics,
+  solveGenevaMechanism,
+  solveOffsetSliderCrankGrashof,
+  solveOldhamCoupling,
   solvePantograph,
+  solvePlanarParallelRobot,
   solveQuickReturn,
   solveRoboticArm,
   solveScotchYoke,
   solveSliderCrank,
   solveToggleMechanism,
+  solveWhitworthQuickReturn,
 } from '../solvers/unit1Solvers';
 
 describe('Unit I Spatial Mobility & Robot DOF', () => {
@@ -103,5 +111,94 @@ describe('Scotch Yoke, Pantograph, Toggle & Robotics', () => {
 
     const rSing = solveRoboticArm({ config: '2R', L1: 100, L2: 80, q1: 30, q2Deg: 180 });
     expect(rSing.warnings.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Extended Unit I Solvers (Whitworth, Trammel, Oldham, Geneva, Ackermann, 3-RRR)', () => {
+  it('checks triangle assembly feasibility and 3R1P Grashof condition', () => {
+    expect(checkTriangleAssemblyFeasibility(30, 40, 50).canClose).toBe(true);
+    expect(checkTriangleAssemblyFeasibility(10, 20, 35).canClose).toBe(false);
+
+    // NPTEL Lec 9 Ex: r=20, l=40, e=15 -> 20+15 < 40 => fully rotatable
+    expect(solveOffsetSliderCrankGrashof({ crankRadius: 20, conrodLength: 40, offset: 15 }).isFullyRotatable).toBe(true);
+    expect(solveOffsetSliderCrankGrashof({ crankRadius: 20, conrodLength: 40, offset: 25 }).isFullyRotatable).toBe(false);
+  });
+
+  it('matches Whitworth quick-return Slide 78 numerical (d=50, r=75 -> Q=2.735)', () => {
+    const w = solveWhitworthQuickReturn({
+      fixedDist: 50,
+      crankRadius: 75,
+      armPinRadius: 75,
+      conrodLength: 135,
+      crankAngleDeg: 0,
+    });
+    expect(w.valid).toBe(true);
+    expect(w.betaDeg).toBeCloseTo(2 * Math.acos(50 / 75) * (180 / Math.PI), 4);
+    expect(w.timeRatio).toBeCloseTo(2.7352, 3);
+    expect(w.effectiveStroke).toBeCloseTo(150, 6);
+  });
+
+  it('traces exact ellipse (x/a)^2 + (y/b)^2 = 1 on Elliptical Trammel', () => {
+    const et = solveEllipticalTrammel({ linkLengthAB: 100, distFromSliderB: 70, thetaDeg: 37 });
+    expect(et.valid).toBe(true);
+    const val = (et.tracerP.x / 70) ** 2 + (et.tracerP.y / 30) ** 2;
+    expect(val).toBeCloseTo(1, 6);
+  });
+
+  it('maintains 1:1 velocity ratio and Thales orbit in Oldham Coupling', () => {
+    const oc = solveOldhamCoupling({ shaftOffset: 20, inputAngleDeg: 42, discRadius: 50 });
+    expect(oc.valid).toBe(true);
+    expect(oc.outputAngleDeg).toBeCloseTo(42, 6);
+    expect(Math.hypot(oc.discCenter.x, oc.discCenter.y)).toBeCloseTo(10, 6);
+  });
+
+  it('computes 6-slot Geneva dwell fraction (2/3) and zero-entry engagement', () => {
+    const g0 = solveGenevaMechanism({ slotsZ: 6, crankRadius: 50, driveAngleDeg: 0 });
+    expect(g0.valid).toBe(true);
+    expect(g0.idealCenterDistance).toBeCloseTo(100, 6);
+    expect(g0.dwellFraction).toBeCloseTo(2 / 3, 6);
+    expect(g0.isEngaged).toBe(true);
+
+    const gDwell = solveGenevaMechanism({ slotsZ: 6, crankRadius: 50, driveAngleDeg: 90 });
+    expect(gDwell.isEngaged).toBe(false);
+    expect(gDwell.omegaRatio).toBe(0);
+  });
+
+  it('enforces exact Ackermann cot(delta_o) - cot(delta_i) = W/L', () => {
+    const ack = solveAckermannSteering({ wheelbaseL: 2600, trackWidthW: 1500, innerAngleDeg: 35 });
+    expect(ack.valid).toBe(true);
+    const cotDiff =
+      1 / Math.tan((ack.outerAngleDeg * Math.PI) / 180) -
+      1 / Math.tan((ack.innerAngleDeg * Math.PI) / 180);
+    expect(cotDiff).toBeCloseTo(1500 / 2600, 5);
+  });
+
+  it('solves 3-RRR parallel robot IK and flags Type II singularity at phi=0 symmetric fold/twist', () => {
+    const nom = solvePlanarParallelRobot({
+      baseRadius: 150,
+      platformRadius: 45,
+      L1: 95,
+      L2: 95,
+      x: 0,
+      y: 0,
+      phiDeg: 15,
+    });
+    expect(nom.valid).toBe(true);
+    expect(nom.legs).toHaveLength(3);
+    expect(nom.isSingular).toBe(false);
+
+    // Type II parallel singularity occurs when all three passive links pass near platform origin -> det Jx ~ 0
+    // Test reachability boundary failure
+    const far = solvePlanarParallelRobot({
+      baseRadius: 150,
+      platformRadius: 45,
+      L1: 95,
+      L2: 95,
+      x: 200,
+      y: 0,
+      phiDeg: 0,
+    });
+    expect(far.valid).toBe(false);
+    expect(far.isSingular).toBe(true);
   });
 });

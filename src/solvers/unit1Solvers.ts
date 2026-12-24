@@ -767,3 +767,610 @@ export function solveRoboticArm(params: {
     warnings,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Extended Unit I Solvers (Triangle Closure, 3R1P Grashof, Whitworth,
+// Elliptical Trammel, Oldham Coupling, Geneva Wheel, Ackermann, 3-RRR PKM)
+// ---------------------------------------------------------------------------
+
+export interface TriangleFeasibilityResult {
+  canClose: boolean;
+  warnings: string[];
+}
+
+/** Strict closed-loop triangle inequality checker for three link lengths. */
+export function checkTriangleAssemblyFeasibility(a: number, b: number, c: number): TriangleFeasibilityResult {
+  const warnings: string[] = [];
+  if (![a, b, c].every((v) => Number.isFinite(v) && v > 0)) {
+    return { canClose: false, warnings: ['Triangle side lengths must be strictly positive numbers.'] };
+  }
+  if (a + b <= c || a + c <= b || b + c <= a) {
+    warnings.push(`Triangle closure failed: sum of two smaller sides cannot span the longest side (${a}, ${b}, ${c}).`);
+    return { canClose: false, warnings };
+  }
+  return { canClose: true, warnings };
+}
+
+export interface OffsetSliderCrankGrashofResult {
+  valid: boolean;
+  isFullyRotatable: boolean;
+  isChangePoint: boolean;
+  classification: 'Crank-Slider (Full 360° Crank)' | 'Change-Point Slider-Crank' | 'Rocker-Slider (Bounded Oscillation)' | 'Invalid';
+  leftSide: number;
+  rightSide: number;
+  warnings: string[];
+}
+
+/**
+ * Grashof-analog rotatability condition for a 3R1P offset slider-crank chain
+ * [DasGupta, NPTEL KMM, Lec 9, PDF p. 8]: l_min + |e| <= l_conrod.
+ */
+export function solveOffsetSliderCrankGrashof(params: {
+  crankRadius: number;
+  conrodLength: number;
+  offset: number;
+}): OffsetSliderCrankGrashofResult {
+  const { crankRadius: r, conrodLength: l, offset: e } = params;
+  const warnings: string[] = [];
+  if (r <= 0 || l <= 0 || !Number.isFinite(e)) {
+    return {
+      valid: false,
+      isFullyRotatable: false,
+      isChangePoint: false,
+      classification: 'Invalid',
+      leftSide: 0,
+      rightSide: 0,
+      warnings: ['Crank radius and connecting rod length must be strictly positive.'],
+    };
+  }
+  const absE = Math.abs(e);
+  const lhs = r + absE;
+  if (lhs < l - 1e-6) {
+    return {
+      valid: true,
+      isFullyRotatable: true,
+      isChangePoint: false,
+      classification: 'Crank-Slider (Full 360° Crank)',
+      leftSide: lhs,
+      rightSide: l,
+      warnings,
+    };
+  }
+  if (Math.abs(lhs - l) <= 1e-6) {
+    warnings.push('Boundary condition (r + |e| = l): slider dead-centre coincides with collinear change-point.');
+    return {
+      valid: true,
+      isFullyRotatable: true,
+      isChangePoint: true,
+      classification: 'Change-Point Slider-Crank',
+      leftSide: lhs,
+      rightSide: l,
+      warnings,
+    };
+  }
+  warnings.push('r + |e| > l: full 360° crank rotation is geometrically impossible; link 2 acts as a limited-angle rocker.');
+  return {
+    valid: true,
+    isFullyRotatable: false,
+    isChangePoint: false,
+    classification: 'Rocker-Slider (Bounded Oscillation)',
+    leftSide: lhs,
+    rightSide: l,
+    warnings,
+  };
+}
+
+export interface WhitworthResult {
+  valid: boolean;
+  betaDeg: number;
+  alphaDeg: number;
+  timeRatio: number;
+  slottedAngleDeg: number;
+  ramX: number;
+  effectiveStroke: number;
+  C: Point2D;
+  O: Point2D;
+  A: Point2D;
+  P: Point2D;
+  R: Point2D;
+  warnings: string[];
+}
+
+/**
+ * Whitworth Quick-Return Mechanism solver (Inversion II of single slider-crank, crank fixed).
+ * Pivot O (slotted lever center) is at (0, 0); driving shaft center C is directly above at (0, d).
+ * Requires driving crank r > d so slotted lever completes 360 deg. Ram moves horizontally along y = 0.
+ */
+export function solveWhitworthQuickReturn(params: {
+  fixedDist: number;
+  crankRadius: number;
+  armPinRadius: number;
+  conrodLength: number;
+  crankAngleDeg: number;
+}): WhitworthResult {
+  const { fixedDist: d, crankRadius: r, armPinRadius: rp, conrodLength: lc, crankAngleDeg } = params;
+  const warnings: string[] = [];
+  const O: Point2D = { x: 0, y: 0 };
+  const C: Point2D = { x: 0, y: d };
+
+  if (d <= 0 || r <= 0 || rp <= 0 || lc <= 0) {
+    return {
+      valid: false,
+      betaDeg: 0,
+      alphaDeg: 0,
+      timeRatio: 0,
+      slottedAngleDeg: 0,
+      ramX: 0,
+      effectiveStroke: 0,
+      C,
+      O,
+      A: O,
+      P: O,
+      R: O,
+      warnings: ['All Whitworth link dimensions (d, r, r_p, l_c) must be positive.'],
+    };
+  }
+
+  if (r <= d) {
+    return {
+      valid: false,
+      betaDeg: 0,
+      alphaDeg: 0,
+      timeRatio: 0,
+      slottedAngleDeg: 0,
+      ramX: 0,
+      effectiveStroke: 0,
+      C,
+      O,
+      A: O,
+      P: O,
+      R: O,
+      warnings: [`Drag-link Whitworth requires driving crank r (${r} mm) > fixed centre distance d (${d} mm).`],
+    };
+  }
+
+  const halfBetaRad = Math.acos(d / r);
+  const betaDeg = 2 * halfBetaRad * RAD2DEG;
+  const alphaDeg = 360 - betaDeg;
+  const timeRatio = alphaDeg / Math.max(betaDeg, 1e-9);
+
+  const thRad = crankAngleDeg * DEG2RAD;
+  const A: Point2D = { x: C.x + r * Math.cos(thRad), y: C.y + r * Math.sin(thRad) };
+  const phiRad = Math.atan2(A.y - O.y, A.x - O.x);
+  const slottedAngleDeg = normalizeAngleDeg(phiRad * RAD2DEG);
+
+  // Pin P extends along O->A direction (stroke radius rp)
+  const P: Point2D = { x: rp * Math.cos(phiRad), y: rp * Math.sin(phiRad) };
+
+  if (rp >= lc) {
+    warnings.push(
+      `Arm pin radius r_p (${rp} mm) >= connecting rod l_c (${lc} mm): slider locks before completing full 360° slotted revolution.`
+    );
+  }
+
+  const dy = P.y;
+  if (Math.abs(dy) > lc) {
+    warnings.push(`Connecting rod cannot span vertical offset |P_y| = ${Math.abs(dy).toFixed(1)} mm > l_c = ${lc} mm at this phase.`);
+    return {
+      valid: false,
+      betaDeg,
+      alphaDeg,
+      timeRatio,
+      slottedAngleDeg,
+      ramX: P.x + lc,
+      effectiveStroke: 2 * rp,
+      C,
+      O,
+      A,
+      P,
+      R: { x: P.x + lc, y: 0 },
+      warnings,
+    };
+  }
+
+  const ramX = P.x + Math.sqrt(Math.max(0, lc * lc - dy * dy));
+  return {
+    valid: true,
+    betaDeg,
+    alphaDeg,
+    timeRatio,
+    slottedAngleDeg,
+    ramX,
+    effectiveStroke: 2 * rp,
+    C,
+    O,
+    A,
+    P,
+    R: { x: ramX, y: 0 },
+    warnings,
+  };
+}
+
+export interface EllipticalTrammelResult {
+  valid: boolean;
+  thetaDeg: number;
+  sliderA: Point2D;
+  sliderB: Point2D;
+  tracerP: Point2D;
+  semiMajor: number;
+  semiMinor: number;
+  warnings: string[];
+}
+
+/** Double slider-crank Inversion I: Elliptical Trammel with semi-axes a = BP, b = AP. */
+export function solveEllipticalTrammel(params: {
+  linkLengthAB: number;
+  distFromSliderB: number;
+  thetaDeg: number;
+}): EllipticalTrammelResult {
+  const { linkLengthAB: L, distFromSliderB: a, thetaDeg } = params;
+  const warnings: string[] = [];
+  if (L <= 0 || a < 0 || a > L) {
+    return {
+      valid: false,
+      thetaDeg,
+      sliderA: { x: 0, y: 0 },
+      sliderB: { x: 0, y: 0 },
+      tracerP: { x: 0, y: 0 },
+      semiMajor: 0,
+      semiMinor: 0,
+      warnings: ['Bar length L must be positive and tracer distance a from slider B must satisfy 0 ≤ a ≤ L.'],
+    };
+  }
+  const b = L - a;
+  if (Math.abs(a - b) < 1e-6) {
+    warnings.push('Midpoint case (a = b = L/2): ellipse degenerates into an exact circle of radius L/2.');
+  } else if (a === 0 || b === 0) {
+    warnings.push('Tracer placed directly on a slider pin (degenerate line locus).');
+  }
+  const th = thetaDeg * DEG2RAD;
+  const sliderA: Point2D = { x: L * Math.cos(th), y: 0 };
+  const sliderB: Point2D = { x: 0, y: L * Math.sin(th) };
+  const tracerP: Point2D = { x: a * Math.cos(th), y: b * Math.sin(th) };
+  return {
+    valid: true,
+    thetaDeg: normalizeAngleDeg(thetaDeg),
+    sliderA,
+    sliderB,
+    tracerP,
+    semiMajor: Math.max(a, b),
+    semiMinor: Math.min(a, b),
+    warnings,
+  };
+}
+
+export interface OldhamCouplingResult {
+  valid: boolean;
+  inputAngleDeg: number;
+  outputAngleDeg: number;
+  velocityRatio: number;
+  discCenter: Point2D;
+  shaftO1: Point2D;
+  shaftO2: Point2D;
+  slotSlideSpeedRatio: number;
+  warnings: string[];
+}
+
+/** Double slider-crank Inversion III: Oldham's Coupling connecting parallel shafts offset by e. */
+export function solveOldhamCoupling(params: {
+  shaftOffset: number;
+  inputAngleDeg: number;
+  discRadius: number;
+}): OldhamCouplingResult {
+  const { shaftOffset: e, inputAngleDeg, discRadius } = params;
+  const warnings: string[] = [];
+  if (e < 0 || discRadius <= 0) {
+    return {
+      valid: false,
+      inputAngleDeg,
+      outputAngleDeg: 0,
+      velocityRatio: 1,
+      discCenter: { x: 0, y: 0 },
+      shaftO1: { x: 0, y: 0 },
+      shaftO2: { x: 0, y: 0 },
+      slotSlideSpeedRatio: 0,
+      warnings: ['Shaft offset e ≥ 0 and disc radius > 0 are required.'],
+    };
+  }
+  if (e >= discRadius) {
+    warnings.push('Offset e exceeds or equals disc radius: intermediate disc tongue loses slot engagement.');
+  }
+  const th = inputAngleDeg * DEG2RAD;
+  const discCenter: Point2D = {
+    x: (e / 2) * Math.cos(2 * th),
+    y: (e / 2) * Math.sin(2 * th),
+  };
+  const norm = normalizeAngleDeg(inputAngleDeg);
+  return {
+    valid: true,
+    inputAngleDeg: norm,
+    outputAngleDeg: norm,
+    velocityRatio: 1,
+    discCenter,
+    shaftO1: { x: -e / 2, y: 0 },
+    shaftO2: { x: e / 2, y: 0 },
+    slotSlideSpeedRatio: Math.hypot(e * Math.sin(th), e * Math.cos(th)),
+    warnings,
+  };
+}
+
+export interface GenevaResult {
+  valid: boolean;
+  slotsZ: number;
+  crankRadius: number;
+  idealCenterDistance: number;
+  engagementHalfAngleDeg: number;
+  dwellFraction: number;
+  motionFraction: number;
+  isEngaged: boolean;
+  wheelAngleDeg: number;
+  omegaRatio: number;
+  alphaRatio: number;
+  drivePinPos: Point2D;
+  wheelCenter: Point2D;
+  warnings: string[];
+}
+
+/** External Geneva wheel intermittent indexing solver (for Z >= 3 equally spaced radial slots). */
+export function solveGenevaMechanism(params: {
+  slotsZ: number;
+  crankRadius: number;
+  driveAngleDeg: number;
+}): GenevaResult {
+  const { slotsZ: Z, crankRadius: R, driveAngleDeg } = params;
+  const warnings: string[] = [];
+  if (!Number.isInteger(Z) || Z < 3 || R <= 0) {
+    return {
+      valid: false,
+      slotsZ: Z,
+      crankRadius: R,
+      idealCenterDistance: 0,
+      engagementHalfAngleDeg: 0,
+      dwellFraction: 0,
+      motionFraction: 0,
+      isEngaged: false,
+      wheelAngleDeg: 0,
+      omegaRatio: 0,
+      alphaRatio: 0,
+      drivePinPos: { x: 0, y: 0 },
+      wheelCenter: { x: 0, y: 0 },
+      warnings: ['External Geneva wheel requires integer slots Z ≥ 3 and crank radius R > 0.'],
+    };
+  }
+  const mu = Math.sin(Math.PI / Z);
+  const C = R / mu;
+  const alpha0Rad = Math.PI / 2 - Math.PI / Z;
+  const alpha0Deg = alpha0Rad * RAD2DEG;
+  const motionFraction = (Z - 2) / (2 * Z);
+  const dwellFraction = (Z + 2) / (2 * Z);
+
+  const thDeg = ((driveAngleDeg % 360) + 540) % 360 - 180;
+  const thRad = thDeg * DEG2RAD;
+  const isEngaged = Math.abs(thDeg) <= alpha0Deg + 1e-9;
+
+  let wheelAngleDeg = 0;
+  let omegaRatio = 0;
+  let alphaRatio = 0;
+  if (isEngaged) {
+    const betaRad = Math.atan2(mu * Math.sin(thRad), 1 - mu * Math.cos(thRad));
+    wheelAngleDeg = -betaRad * RAD2DEG;
+    const denom = 1 - 2 * mu * Math.cos(thRad) + mu * mu;
+    omegaRatio = -(mu * Math.cos(thRad) - mu * mu) / denom;
+    alphaRatio = (mu * (1 - mu * mu) * Math.sin(thRad)) / (denom * denom);
+  } else {
+    wheelAngleDeg = thDeg > 0 ? -(180 / Z) : 180 / Z;
+  }
+
+  if (Z === 3) {
+    warnings.push('Z = 3 external Geneva produces high peak acceleration and narrow slot wall strength.');
+  }
+
+  return {
+    valid: true,
+    slotsZ: Z,
+    crankRadius: R,
+    idealCenterDistance: C,
+    engagementHalfAngleDeg: alpha0Deg,
+    dwellFraction,
+    motionFraction,
+    isEngaged,
+    wheelAngleDeg,
+    omegaRatio,
+    alphaRatio,
+    drivePinPos: { x: R * Math.cos(thRad), y: R * Math.sin(thRad) },
+    wheelCenter: { x: C, y: 0 },
+    warnings,
+  };
+}
+
+export interface AckermannResult {
+  valid: boolean;
+  innerAngleDeg: number;
+  outerAngleDeg: number;
+  turningRadiusMidMm: number;
+  innerWheelRadiusMm: number;
+  outerWheelRadiusMm: number;
+  idealCotDifference: number;
+  warnings: string[];
+}
+
+/** Exact Ackermann geometric steering relation: cot(delta_o) - cot(delta_i) = trackWidth / wheelbase. */
+export function solveAckermannSteering(params: {
+  wheelbaseL: number;
+  trackWidthW: number;
+  innerAngleDeg: number;
+}): AckermannResult {
+  const { wheelbaseL: L, trackWidthW: W, innerAngleDeg } = params;
+  const warnings: string[] = [];
+  if (L <= 0 || W <= 0 || innerAngleDeg < 0 || innerAngleDeg >= 85) {
+    return {
+      valid: false,
+      innerAngleDeg,
+      outerAngleDeg: 0,
+      turningRadiusMidMm: Infinity,
+      innerWheelRadiusMm: Infinity,
+      outerWheelRadiusMm: Infinity,
+      idealCotDifference: 0,
+      warnings: ['Wheelbase L > 0, track width W > 0, and 0° ≤ δ_i < 85° are required.'],
+    };
+  }
+  if (innerAngleDeg < 0.05) {
+    return {
+      valid: true,
+      innerAngleDeg: 0,
+      outerAngleDeg: 0,
+      turningRadiusMidMm: Infinity,
+      innerWheelRadiusMm: Infinity,
+      outerWheelRadiusMm: Infinity,
+      idealCotDifference: W / L,
+      warnings,
+    };
+  }
+  const cotI = 1 / Math.tan(innerAngleDeg * DEG2RAD);
+  const cotO = cotI + W / L;
+  const outerAngleDeg = Math.atan(1 / cotO) * RAD2DEG;
+  const innerRearR = L * cotI;
+  const outerRearR = L * cotO;
+  const turningRadiusMidMm = Math.hypot(L / 2, innerRearR + W / 2);
+
+  if (innerAngleDeg > 45) {
+    warnings.push('Extreme lock angle (> 45°): verify wheel arch clearance and tie-rod transmission angle.');
+  }
+
+  return {
+    valid: true,
+    innerAngleDeg,
+    outerAngleDeg,
+    turningRadiusMidMm,
+    innerWheelRadiusMm: innerRearR,
+    outerWheelRadiusMm: outerRearR,
+    idealCotDifference: W / L,
+    warnings,
+  };
+}
+
+export interface ParallelLegSolution {
+  basePin: Point2D;
+  elbowPin: Point2D;
+  platformPin: Point2D;
+  elbowAngleDeg: number;
+  isReachable: boolean;
+}
+
+export interface PlanarParallel3RRRResult {
+  valid: boolean;
+  legs: ParallelLegSolution[];
+  platformVertices: [Point2D, Point2D, Point2D];
+  forwardJacobianDet: number;
+  singularityIndex: number;
+  isSingular: boolean;
+  warnings: string[];
+}
+
+/**
+ * Inverse kinematics & Type I/Type II singularity evaluator for a symmetric Planar 3-RRR Parallel Robot.
+ * Planar mobility M = 3(8 - 1) - 2(9) = 3 DOF (3 actuated base joints -> {x, y, phi}).
+ */
+export function solvePlanarParallelRobot(params: {
+  baseRadius: number;
+  platformRadius: number;
+  L1: number;
+  L2: number;
+  x: number;
+  y: number;
+  phiDeg: number;
+}): PlanarParallel3RRRResult {
+  const { baseRadius: Rb, platformRadius: rp, L1, L2, x, y, phiDeg } = params;
+  const warnings: string[] = [];
+  const baseAnglesDeg = [210, 330, 90];
+
+  if (Rb <= 0 || rp <= 0 || L1 <= 0 || L2 <= 0) {
+    const z: Point2D = { x: 0, y: 0 };
+    return {
+      valid: false,
+      legs: [],
+      platformVertices: [z, z, z],
+      forwardJacobianDet: 0,
+      singularityIndex: 0,
+      isSingular: true,
+      warnings: ['Base radius, platform radius, and leg link lengths must be strictly positive.'],
+    };
+  }
+
+  const phiRad = phiDeg * DEG2RAD;
+  const legs: ParallelLegSolution[] = [];
+  const rows: [number, number, number][] = [];
+  let allReachable = true;
+
+  for (let i = 0; i < 3; i++) {
+    const psi = baseAnglesDeg[i] * DEG2RAD;
+    const basePin: Point2D = { x: Rb * Math.cos(psi), y: Rb * Math.sin(psi) };
+    const localVec: Point2D = {
+      x: rp * Math.cos(psi + phiRad),
+      y: rp * Math.sin(psi + phiRad),
+    };
+    const platformPin: Point2D = { x: x + localVec.x, y: y + localVec.y };
+
+    const dx = platformPin.x - basePin.x;
+    const dy = platformPin.y - basePin.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > L1 + L2 - 1e-6 || dist < Math.abs(L1 - L2) + 1e-6) {
+      allReachable = false;
+      warnings.push(`Leg ${i + 1} unreachable: target span ${dist.toFixed(1)} mm outside [${Math.abs(L1 - L2).toFixed(1)}, ${(L1 + L2).toFixed(1)}] mm.`);
+      legs.push({ basePin, elbowPin: basePin, platformPin, elbowAngleDeg: 0, isReachable: false });
+      rows.push([1, 0, 0]);
+      continue;
+    }
+
+    const cosTh = Math.max(-1, Math.min(1, (dist * dist + L1 * L1 - L2 * L2) / (2 * dist * L1)));
+    const beta = Math.acos(cosTh);
+    const dir = Math.atan2(dy, dx);
+    const q1 = dir - beta;
+    const elbowPin: Point2D = { x: basePin.x + L1 * Math.cos(q1), y: basePin.y + L1 * Math.sin(q1) };
+
+    const uX = (platformPin.x - elbowPin.x) / L2;
+    const uY = (platformPin.y - elbowPin.y) / L2;
+    const v1x = (elbowPin.x - basePin.x) / L1;
+    const v1y = (elbowPin.y - basePin.y) / L1;
+    const elbowCross = v1x * uY - v1y * uX;
+    const elbowDot = v1x * uX + v1y * uY;
+    const elbowAngleDeg = Math.atan2(elbowCross, elbowDot) * RAD2DEG;
+
+    if (Math.abs(elbowCross) < 0.08) {
+      warnings.push(`Leg ${i + 1} near Type I (boundary/serial) singularity (elbow ${elbowAngleDeg.toFixed(1)}°).`);
+    }
+
+    const torqueNorm = (localVec.x * uY - localVec.y * uX) / rp;
+    rows.push([uX, uY, torqueNorm]);
+    legs.push({ basePin, elbowPin, platformPin, elbowAngleDeg, isReachable: true });
+  }
+
+  const [r0, r1, r2] = rows;
+  const det =
+    r0[0] * (r1[1] * r2[2] - r1[2] * r2[1]) -
+    r0[1] * (r1[0] * r2[2] - r1[2] * r2[0]) +
+    r0[2] * (r1[0] * r2[1] - r1[1] * r2[0]);
+
+  const singularityIndex = Math.abs(det);
+  const isSingular = !allReachable || singularityIndex < 0.12;
+  if (allReachable && singularityIndex < 0.12) {
+    warnings.push(
+      `Parallel Type II singularity proximity (|det J_x| = ${singularityIndex.toFixed(3)}): passive links approach concurrency, causing uncontrolled twist DOF.`
+    );
+  }
+
+  return {
+    valid: allReachable,
+    legs,
+    platformVertices: [
+      legs[0]?.platformPin ?? { x: 0, y: 0 },
+      legs[1]?.platformPin ?? { x: 0, y: 0 },
+      legs[2]?.platformPin ?? { x: 0, y: 0 },
+    ],
+    forwardJacobianDet: det,
+    singularityIndex,
+    isSingular,
+    warnings,
+  };
+}
