@@ -40,8 +40,25 @@ SOFT_AMBER = RGBColor(255, 251, 235)
 SOFT_GREEN = RGBColor(236, 253, 245)
 
 
+from PIL import Image
+import io
+
+def fig_to_pil(fig, dpi=150):
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=dpi, facecolor=fig.get_facecolor())
+    buf.seek(0)
+    im = Image.open(buf).convert("P", palette=Image.ADAPTIVE, colors=128)
+    plt.close(fig)
+    return im
+
+
+def save_gif(frames, out_path, duration=55):
+    frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=duration, loop=0, optimize=True)
+    return out_path
+
+
 def make_figs():
-    """Render clean high-DPI engineering diagrams for slides via matplotlib."""
+    """Render high-DPI static diagrams & smooth animated GIF kinematics for PowerPoint Slide Show."""
     paths = {}
 
     # 1. Theory of Machines Hierarchy + Virtual Work
@@ -66,52 +83,56 @@ def make_figs():
     fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
     paths["tom_tree"] = p
 
-    # 2. Real-World Applications vs Kinematic Skeletons (Excavator & Landing Gear)
-    fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.2), dpi=260)
-    ax = axes[0]
-    ax.set_xlim(0, 10); ax.set_ylim(0, 7); ax.axis("off")
-    ax.set_title("Excavator Arm + Bucket Loop", fontsize=9.5, fontweight="bold", color="#0F4C81")
-    ax.plot([1, 3.2], [1.2, 1.2], color="#334155", lw=6)
-    ax.plot([1.8, 4.4], [1.2, 5.2], color="#0284C7", lw=5, solid_capstyle="round")
-    ax.plot([4.4, 7.6], [5.2, 3.5], color="#059669", lw=5, solid_capstyle="round")
-    ax.plot([2.8, 3.4], [1.2, 3.7], color="#D97706", lw=3.5) # hydraulic cylinder
-    ax.add_patch(Polygon([(7.6, 3.5), (9.0, 2.7), (8.2, 1.5), (7.1, 2.3)], fc="#FEE2E2", ec="#DC2626", lw=2))
-    for px, py in [(1.8, 1.2), (4.4, 5.2), (7.6, 3.5)]:
-        ax.add_patch(Circle((px, py), 0.25, fc="white", ec="#0F172A", lw=2, zorder=5))
-    ax.text(5.0, 0.3, "n = 12 links, 12 R + 3 P ⇒ M = 3 DOF", ha="center", fontsize=8, color="#334155", fontweight="bold")
+    # 2. Animated GIF: Excavator + Landing Gear Toggle
+    frames2 = []
+    for k in range(28):
+        osc = math.sin(2 * math.pi * k / 28)
+        dep = 0.5 + 0.5 * osc
+        fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.2), dpi=135)
+        ax = axes[0]; ax.set_xlim(0, 10); ax.set_ylim(0, 7); ax.axis("off")
+        ax.set_title("Excavator Arm + Bucket Loop", fontsize=9.2, fontweight="bold", color="#0F4C81")
+        b_ang = 0.88 + 0.22 * osc
+        s_ang = -0.52 + 0.28 * osc
+        bx, by = 1.8 + 3.6*math.cos(b_ang), 1.2 + 3.6*math.sin(b_ang)
+        sx, sy = bx + 3.2*math.cos(s_ang), by + 3.2*math.sin(s_ang)
+        ax.plot([1, 3.2], [1.2, 1.2], color="#334155", lw=6)
+        ax.plot([1.8, bx], [1.2, by], color="#0284C7", lw=5, solid_capstyle="round")
+        ax.plot([bx, sx], [by, sy], color="#059669", lw=5, solid_capstyle="round")
+        ax.plot([2.8, (1.8+bx)/2], [1.2, (1.2+by)/2], color="#D97706", lw=3.5)
+        ax.add_patch(Polygon([(sx, sy), (sx+1.3, sy-0.5), (sx+0.6, sy-1.6), (sx-0.4, sy-0.9)], fc="#FEE2E2", ec="#DC2626", lw=2))
+        for px, py in [(1.8, 1.2), (bx, by), (sx, sy)]:
+            ax.add_patch(Circle((px, py), 0.24, fc="white", ec="#0F172A", lw=2, zorder=5))
+        ax.text(5.0, 0.25, "M = 3 planar DOF (3 cylinders)", ha="center", fontsize=8, fontweight="bold")
 
-    ax = axes[1]
-    ax.set_xlim(0, 10); ax.set_ylim(0, 7); ax.axis("off")
-    ax.set_title("Nose Landing Gear Toggle Lock", fontsize=9.5, fontweight="bold", color="#0F4C81")
-    ax.plot([1.0, 9.0], [5.6, 5.6], color="#64748B", ls="--", lw=2.5)
-    ax.plot([3.2, 3.2], [5.6, 1.8], color="#0284C7", lw=5.5)
-    ax.plot([3.2, 5.6, 7.8], [3.5, 4.6, 5.6], color="#059669", lw=4)
-    ax.add_patch(Circle((3.2, 1.7), 0.75, fc="#1E293B", ec="#0F172A"))
-    ax.add_patch(Circle((5.6, 4.6), 0.25, fc="#DC2626", ec="white", lw=1.5, zorder=5))
-    ax.text(5.6, 3.8, "Over-centre\nknee lock", ha="center", fontsize=7.8, color="#DC2626", fontweight="bold")
-    ax.text(5.0, 0.3, "n = 6 links, 6 R + 1 P ⇒ M = 1 DOF", ha="center", fontsize=8, color="#334155", fontweight="bold")
-    p = os.path.join(FIG_DIR, "fig2_apps.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["apps"] = p
+        ax = axes[1]; ax.set_xlim(0, 10); ax.set_ylim(0, 7); ax.axis("off")
+        ax.set_title("Nose Landing Gear Toggle", fontsize=9.2, fontweight="bold", color="#0F4C81")
+        st_a = 0.22 + 1.35 * dep
+        wx, wy = 3.2 + 3.7*math.cos(st_a), 5.6 - 3.7*math.sin(st_a)
+        ax.plot([1.0, 9.0], [5.6, 5.6], color="#64748B", ls="--", lw=2.5)
+        ax.plot([3.2, wx], [5.6, wy], color="#0284C7", lw=5.5)
+        kx, ky = 5.4, 5.6 - 1.3*dep
+        ax.plot([(3.2+wx)/2, kx, 7.8], [(5.6+wy)/2, ky, 5.6], color="#059669", lw=4)
+        ax.add_patch(Circle((wx, wy), 0.65, fc="#1E293B"))
+        ax.add_patch(Circle((kx, ky), 0.23, fc="#DC2626", ec="white", lw=1.5, zorder=5))
+        ax.text(5.0, 0.25, "LOCKED Over-Centre" if dep > 0.85 else "Deploying Gear (M=1)", ha="center", fontsize=8, color="#DC2626" if dep > 0.85 else "#334155", fontweight="bold")
+        fig.tight_layout()
+        frames2.append(fig_to_pil(fig, dpi=135))
+    paths["apps"] = save_gif(frames2, os.path.join(FIG_DIR, "fig2_apps.gif"), duration=75)
 
     # 3. Link Orders + Coincident Joint
     fig, ax = plt.subplots(figsize=(5.6, 3.6), dpi=260)
     ax.set_xlim(0, 12); ax.set_ylim(0, 7); ax.axis("off")
-    # Binary
     ax.plot([0.8, 3.2], [5.2, 5.2], color="#0284C7", lw=6)
     for x in [0.8, 3.2]: ax.add_patch(Circle((x, 5.2), 0.22, fc="white", ec="#0F172A", lw=2, zorder=4))
     ax.text(2.0, 4.3, "Binary Link (2 nodes)", ha="center", fontsize=8.5, fontweight="bold")
-    # Ternary
     tri = Polygon([(4.6, 4.5), (7.0, 4.5), (5.8, 6.2)], fc="#D1FAE5", ec="#059669", lw=2.5)
     ax.add_patch(tri)
     for px, py in [(4.6, 4.5), (7.0, 4.5), (5.8, 6.2)]: ax.add_patch(Circle((px, py), 0.22, fc="white", ec="#0F172A", lw=2, zorder=4))
     ax.text(5.8, 3.8, "Ternary Link (3 nodes)", ha="center", fontsize=8.5, fontweight="bold")
-    # Quaternary
     quad = Polygon([(8.6, 4.5), (10.9, 4.5), (11.2, 6.1), (8.9, 6.1)], fc="#FEF3C7", ec="#D97706", lw=2.5)
     ax.add_patch(quad)
     for px, py in [(8.6, 4.5), (10.9, 4.5), (11.2, 6.1), (8.9, 6.1)]: ax.add_patch(Circle((px, py), 0.22, fc="white", ec="#0F172A", lw=2, zorder=4))
     ax.text(9.9, 3.8, "Quaternary Link (4 nodes)", ha="center", fontsize=8.5, fontweight="bold")
-    # Coincident ternary pin at bottom
     ax.plot([2.5, 5.8], [1.2, 2.3], color="#0284C7", lw=5)
     ax.plot([5.8, 9.2], [2.3, 1.3], color="#059669", lw=5)
     ax.plot([5.8, 6.1], [2.3, 0.7], color="#D97706", lw=5)
@@ -122,208 +143,223 @@ def make_figs():
     fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
     paths["links"] = p
 
-    # 4. Mobility Failures / Paradoxes (4-panel diagram)
-    fig, axes = plt.subplots(2, 2, figsize=(6.2, 4.2), dpi=260)
-    titles = [
-        ("1. Triple Parallelogram\n(M_form = 0, F_act = 1)", "#0284C7"),
-        ("2. Rolling Discs (No Slip)\n(M_form = 0, F_act = 1)", "#059669"),
-        ("3. 3P Wedge Closed Loop\n(M_form = 0, F_act = 1)", "#D97706"),
-        ("4. Spatial 4R Hooke Joint\n(M_form = −2, F_act = 1)", "#DC2626"),
-    ]
-    for idx, ax in enumerate(axes.flat):
-        ax.set_xlim(0, 10); ax.set_ylim(0, 6); ax.axis("off")
-        ax.set_title(titles[idx][0], fontsize=8.3, fontweight="bold", color=titles[idx][1])
-        if idx == 0:
-            ax.plot([1.5, 8.5], [1.2, 1.2], color="#475569", ls="--", lw=2)
-            for x in [2, 5, 8]:
-                ax.plot([x, x+1], [1.2, 4.6], color="#0284C7", lw=3.5)
-            ax.plot([3, 9], [4.6, 4.6], color="#059669", lw=4)
-        elif idx == 1:
-            ax.plot([2, 8], [1.5, 1.5], color="#475569", lw=3)
-            ax.add_patch(Circle((3.6, 3.0), 1.4, fc="#D1FAE5", ec="#059669", lw=2.5))
-            ax.add_patch(Circle((6.4, 3.0), 1.4, fc="#DBEAFE", ec="#0284C7", lw=2.5))
-            ax.add_patch(Circle((5.0, 3.0), 0.2, fc="#DC2626"))
-        elif idx == 2:
-            ax.add_patch(Polygon([(2, 1.2), (8, 1.2), (5, 4.8)], fc="#FEF3C7", ec="#D97706", lw=2.5))
-            ax.plot([3.3, 6.7], [2.7, 2.7], color="#92400E", lw=2, ls=":")
-            ax.text(5, 2.0, "All 3 P-axes:\nZero rotation!", ha="center", fontsize=7.5, fontweight="bold")
-        elif idx == 3:
-            ax.plot([1.5, 8.5], [3.0, 3.0], color="#475569", ls="-.", lw=1.5)
-            ax.plot([5.0, 5.0], [0.8, 5.2], color="#475569", ls="-.", lw=1.5)
-            ax.add_patch(Circle((5.0, 3.0), 1.6, fc="none", ec="#DC2626", lw=2.5))
-            ax.text(5.0, 3.0, "λ = 3 Sphere\nIntersection O", ha="center", fontsize=7.5, fontweight="bold", color="#DC2626")
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig4_paradoxes.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["paradoxes"] = p
+    # 4. Animated GIF: Mobility Failures / Paradoxes
+    frames4 = []
+    for k in range(24):
+        shift = 0.85 * math.sin(2 * math.pi * k / 24)
+        fig, axes = plt.subplots(2, 2, figsize=(6.2, 4.2), dpi=135)
+        titles = [
+            ("1. Triple Parallelogram\n(M_form = 0, F_act = 1)", "#0284C7"),
+            ("2. Rolling Discs (No Slip)\n(M_form = 0, F_act = 1)", "#059669"),
+            ("3. 3P Wedge Closed Loop\n(M_form = 0, F_act = 1)", "#D97706"),
+            ("4. Spatial 4R Hooke Joint\n(M_form = −2, F_act = 1)", "#DC2626"),
+        ]
+        for idx, ax in enumerate(axes.flat):
+            ax.set_xlim(0, 10); ax.set_ylim(0, 6); ax.axis("off")
+            ax.set_title(titles[idx][0], fontsize=8.3, fontweight="bold", color=titles[idx][1])
+            if idx == 0:
+                ax.plot([1.5, 8.5], [1.2, 1.2], color="#475569", ls="--", lw=2)
+                for x in [2, 5, 8]: ax.plot([x, x+0.7+shift], [1.2, 4.6], color="#0284C7", lw=3.5)
+                ax.plot([2.7+shift, 8.7+shift], [4.6, 4.6], color="#059669", lw=4)
+            elif idx == 1:
+                ax.plot([2, 8], [1.5, 1.5], color="#475569", lw=3)
+                ax.add_patch(Circle((3.6, 3.0), 1.4, fc="#D1FAE5", ec="#059669", lw=2.5))
+                ax.add_patch(Circle((6.4, 3.0), 1.4, fc="#DBEAFE", ec="#0284C7", lw=2.5))
+                a1 = 2 * math.pi * k / 24
+                ax.plot([3.6, 3.6+1.2*math.cos(a1)], [3.0, 3.0+1.2*math.sin(a1)], color="#059669", lw=2.5)
+                ax.plot([6.4, 6.4+1.2*math.cos(-a1)], [3.0, 3.0+1.2*math.sin(-a1)], color="#0284C7", lw=2.5)
+            elif idx == 2:
+                ax.add_patch(Polygon([(2, 1.2), (8, 1.2), (5, 4.8)], fc="#FEF3C7", ec="#D97706", lw=2.5))
+                ax.plot([3.3+0.5*shift, 6.7+0.5*shift], [2.7, 2.7], color="#92400E", lw=2.5)
+                ax.text(5, 1.9, "P-only translation", ha="center", fontsize=7.5, fontweight="bold")
+            elif idx == 3:
+                ax.plot([1.5, 8.5], [3.0, 3.0], color="#475569", ls="-.", lw=1.5)
+                ax.plot([5.0, 5.0], [0.8, 5.2], color="#475569", ls="-.", lw=1.5)
+                ax.add_patch(Circle((5.0, 3.0), 1.6, fc="none", ec="#DC2626", lw=2.5))
+                ax.text(5.0, 3.0, "λ = 3 Sphere\nAxes Meet O", ha="center", fontsize=7.5, fontweight="bold", color="#DC2626")
+        fig.tight_layout()
+        frames4.append(fig_to_pil(fig, dpi=135))
+    paths["paradoxes"] = save_gif(frames4, os.path.join(FIG_DIR, "fig4_paradoxes.gif"), duration=75)
 
-    # 5. Four-Bar + 360-deg Transmission Angle Curve (L1=140, L2=50, L3=125, L4=95)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.5, 3.1), dpi=260)
-    ax1.set_xlim(-60, 175); ax1.set_ylim(-40, 145); ax1.set_aspect("equal"); ax1.axis("off")
-    ax1.set_title("Four-Bar Loop & Modes", fontsize=9, fontweight="bold", color="#0F4C81")
+    # 5. Animated GIF: Four-Bar + Live Tracking Gamma Marker
     L1, L2, L3, L4 = 140, 50, 125, 95
-    th2 = math.radians(55)
-    Ax, Ay = L2*math.cos(th2), L2*math.sin(th2)
-    dx, dy = L1 - Ax, -Ay; S = math.hypot(dx, dy)
-    alpha = math.acos((S*S + L3*L3 - L4*L4)/(2*S*L3))
-    phi = math.atan2(dy, dx)
-    th3_o = phi + alpha; Bx, By = Ax + L3*math.cos(th3_o), Ay + L3*math.sin(th3_o)
-    th3_c = phi - alpha; Bxc, Byc = Ax + L3*math.cos(th3_c), Ay + L3*math.sin(th3_c)
-    ax1.plot([0, L1], [0, 0], color="#64748B", ls="--", lw=2)
-    ax1.plot([Ax, Bxc, L1], [Ay, Byc, 0], color="#CBD5E1", ls=":", lw=2, label="Crossed mode")
-    ax1.plot([0, Ax], [0, Ay], color="#0284C7", lw=4)
-    ax1.plot([Ax, Bx], [Ay, By], color="#059669", lw=4)
-    ax1.plot([L1, Bx], [0, By], color="#D97706", lw=4)
-    for px, py in [(0,0), (L1,0), (Ax,Ay), (Bx,By)]:
-        ax1.add_patch(Circle((px, py), 4, fc="white", ec="#0F172A", lw=1.8, zorder=5))
-    ax1.text(Bx-18, By-15, "γ", fontsize=10, fontweight="bold", color="#DC2626")
-    ax1.text(70, -18, "L1 (Ground)", ha="center", fontsize=8)
-
     th_arr = np.linspace(0, 360, 181)
-    gam_arr = []
-    for d in th_arr:
-        r = math.radians(d)
-        S2 = L1**2 + L2**2 - 2*L1*L2*math.cos(r)
-        cg = max(-1, min(1, (L3**2 + L4**2 - S2)/(2*L3*L4)))
-        gam_arr.append(math.degrees(math.acos(cg)))
-    ax2.axhspan(45, 135, color="#D1FAE5", alpha=0.65, label="Safe [45°, 135°]")
-    ax2.plot(th_arr, gam_arr, color="#0284C7", lw=2.5)
-    ax2.axhline(45, color="#059669", ls="--", lw=1)
-    ax2.axhline(135, color="#059669", ls="--", lw=1)
-    ax2.set_title("γ(θ₂) Transmission Curve", fontsize=9, fontweight="bold", color="#0F4C81")
-    ax2.set_xlabel("Crank Angle θ₂ (°)", fontsize=8); ax2.set_ylabel("γ (°)", fontsize=8)
-    ax2.set_ylim(25, 155); ax2.set_xlim(0, 360); ax2.grid(alpha=0.25)
-    ax2.text(10, 48, "γ_min = 45.8°", fontsize=7.5, color="#065F46", fontweight="bold")
-    ax2.text(175, 122, "γ_max = 118.8°", ha="center", fontsize=7.5, color="#0F4C81", fontweight="bold")
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig5_fourbar_gamma.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["fourbar_gamma"] = p
+    gam_arr = [math.degrees(math.acos(max(-1, min(1, (L3**2 + L4**2 - (L1**2 + L2**2 - 2*L1*L2*math.cos(math.radians(d))))/(2*L3*L4))))) for d in th_arr]
+    frames5 = []
+    for k in range(36):
+        deg = k * 10
+        th2 = math.radians(deg)
+        Ax, Ay = L2*math.cos(th2), L2*math.sin(th2)
+        dx, dy = L1 - Ax, -Ay; S = math.hypot(dx, dy)
+        alpha = math.acos(max(-1, min(1, (S*S + L3*L3 - L4*L4)/(2*S*L3))))
+        phi = math.atan2(dy, dx)
+        th3 = phi + alpha; Bx, By = Ax + L3*math.cos(th3), Ay + L3*math.sin(th3)
+        gam = math.degrees(math.acos(max(-1, min(1, (L3*L3 + L4*L4 - S*S)/(2*L3*L4)))))
 
-    # 6. Quick-Return Side-by-Side (Crank & Slotted r<d vs Whitworth r>d)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.3, 3.1), dpi=260)
-    ax1.set_xlim(-5, 5); ax1.set_ylim(-1, 6.2); ax1.axis("off")
-    ax1.set_title("Crank & Slotted (r < d)\ncos(β/2) = r / d", fontsize=8.8, fontweight="bold", color="#0F4C81")
-    ax1.add_patch(Circle((0, 2.7), 1.3, fc="none", ec="#94A3B8", ls="--"))
-    ax1.plot([0, -2.5], [0.2, 5.2], color="#059669", lw=3)
-    ax1.plot([0, 2.5], [0.2, 5.2], color="#059669", lw=3)
-    ax1.plot([0, -1.16], [2.7, 3.28], color="#0284C7", lw=3.5)
-    ax1.plot([0, 1.16], [2.7, 3.28], color="#DC2626", lw=2.5, ls=":")
-    ax1.plot([-3.5, 3.5], [5.2, 5.2], color="#334155", ls="--", lw=1.5)
-    ax1.add_patch(Circle((0, 0.2), 0.16, fc="#0F172A")); ax1.add_patch(Circle((0, 2.7), 0.16, fc="#0F172A"))
-    ax1.text(0.2, 0.15, "A", fontsize=8, fontweight="bold"); ax1.text(0.2, 2.6, "C", fontsize=8, fontweight="bold")
-    ax1.text(0, 4.3, "β (Return)", ha="center", fontsize=8, color="#DC2626", fontweight="bold")
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.5, 3.1), dpi=135)
+        ax1.set_xlim(-60, 175); ax1.set_ylim(-60, 145); ax1.set_aspect("equal"); ax1.axis("off")
+        ax1.set_title(f"Four-Bar θ₂ = {deg}° | γ = {gam:.1f}°", fontsize=9, fontweight="bold", color="#0F4C81")
+        ax1.plot([0, L1], [0, 0], color="#64748B", ls="--", lw=2)
+        ax1.plot([0, Ax], [0, Ay], color="#0284C7", lw=4)
+        ax1.plot([Ax, Bx], [Ay, By], color="#059669", lw=4)
+        ax1.plot([L1, Bx], [0, By], color="#D97706", lw=4)
+        for px, py in [(0,0), (L1,0), (Ax,Ay), (Bx,By)]:
+            ax1.add_patch(Circle((px, py), 4, fc="white", ec="#0F172A", lw=1.8, zorder=5))
 
-    ax2.set_xlim(-5, 6); ax2.set_ylim(-3, 4); ax2.axis("off")
-    ax2.set_title("Whitworth Drag-Link (r > d)\ncos(β/2) = d / r", fontsize=8.8, fontweight="bold", color="#0F4C81")
-    ax2.add_patch(Circle((0, 1.2), 2.1, fc="none", ec="#94A3B8", ls="--"))
-    ax2.plot([-4.2, 5.4], [0, 0], color="#334155", ls="--", lw=1.5)
-    ax2.plot([0, 0], [0, 1.2], color="#475569", lw=3)
-    ax2.plot([0, 1.8], [1.2, 2.3], color="#0284C7", lw=3.5)
-    ax2.plot([-1.4, 2.4], [-0.9, 1.5], color="#D97706", lw=4)
-    ax2.plot([2.4, 4.8], [1.5, 0], color="#059669", lw=3)
-    ax2.add_patch(Rectangle((4.4, -0.4), 0.9, 0.8, fc="#D1FAE5", ec="#059669", lw=1.8))
-    ax2.add_patch(Circle((0, 0), 0.16, fc="#0F172A")); ax2.add_patch(Circle((0, 1.2), 0.16, fc="#0F172A"))
-    ax2.text(0.2, -0.35, "O", fontsize=8, fontweight="bold"); ax2.text(0.2, 1.25, "C", fontsize=8, fontweight="bold")
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig6_quickreturn.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["quickreturn"] = p
+        ax2.axhspan(45, 135, color="#D1FAE5", alpha=0.65)
+        ax2.plot(th_arr, gam_arr, color="#0284C7", lw=2.2)
+        ax2.scatter([deg], [gam], color="#DC2626", s=45, zorder=5)
+        ax2.set_title("360° Transmission Curve", fontsize=9, fontweight="bold", color="#0F4C81")
+        ax2.set_xlabel("θ₂ (°)", fontsize=8); ax2.set_ylabel("γ (°)", fontsize=8)
+        ax2.set_ylim(25, 155); ax2.set_xlim(0, 360); ax2.grid(alpha=0.25)
+        fig.tight_layout()
+        frames5.append(fig_to_pil(fig, dpi=135))
+    paths["fourbar_gamma"] = save_gif(frames5, os.path.join(FIG_DIR, "fig5_fourbar_gamma.gif"), duration=55)
 
-    # 7. Double Slider-Crank Trio (Trammel, Scotch Yoke, Oldham Thales)
-    fig, axes = plt.subplots(1, 3, figsize=(6.8, 2.6), dpi=260)
-    # Trammel
-    ax = axes[0]; ax.set_xlim(-5, 5); ax.set_ylim(-3.5, 3.5); ax.axis("off")
-    ax.set_title("1. Elliptical Trammel\n(x/a)² + (y/b)² = 1", fontsize=8, fontweight="bold", color="#0F4C81")
-    t = np.linspace(0, 2*np.pi, 100)
-    ax.plot(3.2*np.cos(t), 1.6*np.sin(t), color="#059669", ls="--", lw=1.8)
-    ax.plot([-4.2, 4.2], [0, 0], color="#CBD5E1", lw=4); ax.plot([0, 0], [-3, 3], color="#CBD5E1", lw=4)
-    ax.plot([3.8, 0], [0, 2.4], color="#0284C7", lw=3.5)
-    ax.add_patch(Circle((2.5, 0.82), 0.22, fc="#059669", zorder=5))
-    # Scotch Yoke
-    ax = axes[1]; ax.set_xlim(-4, 6); ax.set_ylim(-3.5, 3.5); ax.axis("off")
-    ax.set_title("2. Scotch Yoke\nx = r cos θ (Pure SHM)", fontsize=8, fontweight="bold", color="#0F4C81")
-    ax.add_patch(Circle((-1.0, 0), 1.6, fc="none", ec="#94A3B8", ls="--"))
-    ax.plot([-1.0, 0.1], [0, 1.15], color="#0284C7", lw=3.5)
-    ax.plot([0.1, 0.1], [-1.7, 1.7], color="#D97706", lw=4)
-    ax.plot([0.1, 4.5], [0, 0], color="#059669", lw=4)
-    ax.add_patch(Circle((0.1, 1.15), 0.2, fc="#DC2626", zorder=5))
-    # Oldham
-    ax = axes[2]; ax.set_xlim(-4, 4); ax.set_ylim(-3.5, 3.5); ax.axis("off")
-    ax.set_title("3. Oldham Coupling\nThales C(2θ), ω₂ = ω₁", fontsize=8, fontweight="bold", color="#0F4C81")
-    ax.add_patch(Circle((0, 0), 1.1, fc="none", ec="#DC2626", ls="--", lw=1.4))
-    ax.add_patch(Circle((0.7, 0.85), 2.1, fc="#FEF3C7", ec="#D97706", lw=2))
-    ax.plot([-1.1, 0.7], [0, 0.85], color="#0284C7", lw=3)
-    ax.plot([1.1, 0.7], [0, 0.85], color="#059669", lw=3)
-    ax.add_patch(Circle((-1.1, 0), 0.22, fc="#0284C7")); ax.add_patch(Circle((1.1, 0), 0.22, fc="#059669"))
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig7_doubleslider.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["doubleslider"] = p
+    # 6. Animated GIF: Crank & Slotted Lever vs Whitworth Quick-Return
+    frames6 = []
+    for k in range(36):
+        ang = math.radians(k * 10)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.3, 3.1), dpi=135)
+        # Crank & Slotted (A at (0, 0.2), C at (0, 2.7), r=1.3)
+        ax1.set_xlim(-4.5, 4.5); ax1.set_ylim(-0.5, 6.0); ax1.axis("off")
+        ax1.set_title("Crank & Slotted (r < d)", fontsize=8.8, fontweight="bold", color="#0F4C81")
+        ax1.add_patch(Circle((0, 2.7), 1.3, fc="none", ec="#94A3B8", ls="--"))
+        Bx, By = 1.3*math.cos(ang), 2.7 + 1.3*math.sin(ang)
+        phi1 = math.atan2(By - 0.2, Bx)
+        Px, Py = 4.6*math.cos(phi1), 0.2 + 4.6*math.sin(phi1)
+        ax1.plot([0, Px], [0.2, Py], color="#059669", lw=4)
+        ax1.plot([0, Bx], [2.7, By], color="#0284C7", lw=3.5)
+        ax1.add_patch(Circle((Bx, By), 0.2, fc="#DC2626", zorder=5))
+        ax1.add_patch(Circle((0, 0.2), 0.16, fc="#0F172A")); ax1.add_patch(Circle((0, 2.7), 0.16, fc="#0F172A"))
 
-    # 8. Ackermann Steering + Geneva + Toggle
-    fig, axes = plt.subplots(1, 3, figsize=(6.8, 2.7), dpi=260)
-    # Ackermann
-    ax = axes[0]; ax.set_xlim(-5.5, 3.5); ax.set_ylim(-1, 6); ax.axis("off")
-    ax.set_title("Ackermann ICR\ncot δ_o − cot δ_i = W/L", fontsize=8, fontweight="bold", color="#0F4C81")
-    ax.plot([-5, 3], [0.8, 0.8], color="#94A3B8", ls="--", lw=1.2)
-    ax.add_patch(Rectangle((-0.2, 0.8), 2.4, 3.6, fc="#EFF6FF", ec="#0284C7", lw=1.8))
-    ax.plot([-0.2, -4.6], [4.4, 0.8], color="#DC2626", ls="--", lw=1.3)
-    ax.plot([2.2, -4.6], [4.4, 0.8], color="#059669", ls="--", lw=1.3)
-    ax.add_patch(Circle((-4.6, 0.8), 0.22, fc="#DC2626"))
-    ax.text(-4.5, 1.3, "ICR", fontsize=8, color="#DC2626", fontweight="bold")
-    # Geneva
-    ax = axes[1]; ax.set_xlim(-3, 5); ax.set_ylim(-3.5, 3.5); ax.axis("off")
-    ax.set_title("Geneva Z Slots\nC = R / sin(π/Z)", fontsize=8, fontweight="bold", color="#0F4C81")
-    ax.add_patch(Circle((2.1, 0), 2.1, fc="#D1FAE5", ec="#059669", lw=2))
-    for k in range(6):
-        a = k*math.pi/3
-        ax.plot([2.1, 2.1 + 2.05*math.cos(a)], [0, 2.05*math.sin(a)], color="#334155", lw=2)
-    ax.plot([-1.2, 0.3], [0, 0], color="#0284C7", lw=4)
-    ax.add_patch(Circle((0.3, 0), 0.22, fc="#DC2626"))
-    # Toggle
-    ax = axes[2]; ax.set_xlim(-3.5, 3.5); ax.set_ylim(-1.5, 3.5); ax.axis("off")
-    ax.set_title("Toggle Clamp\nIMA = 1 / (2 tan α)", fontsize=8, fontweight="bold", color="#0F4C81")
-    ax.plot([-2.8, 0, 2.8], [0, 0.85, 0], color="#0284C7", lw=4)
-    ax.annotate("", xy=(0, 0.9), xytext=(0, 2.5), arrowprops=dict(arrowstyle="->", lw=2.5, color="#DC2626"))
-    ax.text(0.3, 2.0, "F_in", fontsize=8.5, color="#DC2626", fontweight="bold")
-    ax.text(0, -0.6, "α → 0° ⇒ IMA → ∞", ha="center", fontsize=8, color="#059669", fontweight="bold")
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig8_special.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["special"] = p
+        # Whitworth (O at (0,0), C at (0, 1.2), r=2.1)
+        ax2.set_xlim(-4.5, 6.2); ax2.set_ylim(-3, 4); ax2.axis("off")
+        ax2.set_title("Whitworth Drag-Link (r > d)", fontsize=8.8, fontweight="bold", color="#0F4C81")
+        ax2.add_patch(Circle((0, 1.2), 2.1, fc="none", ec="#94A3B8", ls="--"))
+        ax2.plot([-4.2, 6.0], [0, 0], color="#64748B", ls="--", lw=1.2)
+        Wx, Wy = 2.1*math.cos(ang), 1.2 + 2.1*math.sin(ang)
+        phi2 = math.atan2(Wy, Wx)
+        Px2, Py2 = 2.0*math.cos(phi2), 2.0*math.sin(phi2)
+        rx2 = Px2 + math.sqrt(max(0.1, 3.6**2 - Py2**2))
+        ax2.plot([0, 0], [0, 1.2], color="#475569", lw=3)
+        ax2.plot([0, Wx], [1.2, Wy], color="#0284C7", lw=3.5)
+        ax2.plot([-0.5*Wx, Px2], [-0.5*Wy, Py2], color="#D97706", lw=4)
+        ax2.plot([Px2, rx2], [Py2, 0], color="#059669", lw=3.5)
+        ax2.add_patch(Rectangle((rx2-0.4, -0.35), 0.8, 0.7, fc="#D1FAE5", ec="#059669", lw=1.8))
+        ax2.add_patch(Circle((0,0), 0.16, fc="#0F172A")); ax2.add_patch(Circle((0,1.2), 0.16, fc="#0F172A"))
+        fig.tight_layout()
+        frames6.append(fig_to_pil(fig, dpi=135))
+    paths["quickreturn"] = save_gif(frames6, os.path.join(FIG_DIR, "fig6_quickreturn.gif"), duration=55)
 
-    # 9. Parallel 3-RRR Type II Singularity + Delta Comparison
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.3, 3.0), dpi=260)
-    ax1.set_xlim(-3.5, 3.5); ax1.set_ylim(-3, 3.5); ax1.axis("off")
-    ax1.set_title("3-RRR Parallel Type II Singularity\nPassive lines meet ⇒ det J_x = 0", fontsize=8.2, fontweight="bold", color="#DC2626")
-    base = [(-2.4, -1.8), (2.4, -1.8), (0, 2.6)]
-    elbows = [(-1.5, -0.3), (1.5, -0.3), (0.3, 1.4)]
-    plat = [(-0.7, -0.15), (0.7, -0.15), (0, 0.8)]
-    ax1.add_patch(Polygon(base, fc="none", ec="#94A3B8", ls="--", lw=1.2))
-    ax1.add_patch(Polygon(plat, fc="#FEE2E2", ec="#DC2626", lw=2))
-    for b, e, pl in zip(base, elbows, plat):
-        ax1.plot([b[0], e[0]], [b[1], e[1]], color="#0284C7", lw=3)
-        ax1.plot([e[0], pl[0]], [e[1], pl[1]], color="#059669", lw=3)
-        # extended concurrency dashed ray
-        dx, dy = pl[0]-e[0], pl[1]-e[1]
-        ax1.plot([e[0], pl[0]+dx*1.5], [e[1], pl[1]+dy*1.5], color="#DC2626", ls=":", lw=1.3)
+    # 7. Animated GIF: Double Slider-Crank Trio
+    frames7 = []
+    t_full = np.linspace(0, 2*np.pi, 100)
+    for k in range(36):
+        ang = 2 * math.pi * k / 36
+        fig, axes = plt.subplots(1, 3, figsize=(6.8, 2.6), dpi=135)
+        # Trammel
+        ax = axes[0]; ax.set_xlim(-5, 5); ax.set_ylim(-3.5, 3.5); ax.axis("off")
+        ax.set_title("1. Elliptical Trammel", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        ax.plot(3.2*np.cos(t_full), 1.4*np.sin(t_full), color="#059669", ls="--", lw=1.6)
+        ax.plot([-4.4, 4.4], [0, 0], color="#CBD5E1", lw=4); ax.plot([0, 0], [-3.1, 3.1], color="#CBD5E1", lw=4)
+        xA, yB = 4.6*math.cos(ang), 4.6*math.sin(ang)
+        ax.plot([xA, 0], [0, yB], color="#0284C7", lw=3.5)
+        ax.add_patch(Circle((3.2*math.cos(ang), 1.4*math.sin(ang)), 0.25, fc="#059669", zorder=5))
+        # Scotch Yoke
+        ax = axes[1]; ax.set_xlim(-4, 6); ax.set_ylim(-3.5, 3.5); ax.axis("off")
+        ax.set_title("2. Scotch Yoke (SHM)", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        ax.add_patch(Circle((-1.0, 0), 1.6, fc="none", ec="#94A3B8", ls="--"))
+        sx = -1.0 + 1.6*math.cos(ang); sy = 1.6*math.sin(ang)
+        ax.plot([-1.0, sx], [0, sy], color="#0284C7", lw=3.5)
+        ax.plot([sx, sx], [-1.8, 1.8], color="#D97706", lw=4)
+        ax.plot([sx, sx+3.5], [0, 0], color="#059669", lw=4)
+        ax.add_patch(Circle((sx, sy), 0.22, fc="#DC2626", zorder=5))
+        # Oldham
+        ax = axes[2]; ax.set_xlim(-4, 4); ax.set_ylim(-3.5, 3.5); ax.axis("off")
+        ax.set_title("3. Oldham Thales 2θ", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        ax.add_patch(Circle((0, 0), 1.1, fc="none", ec="#DC2626", ls="--", lw=1.4))
+        ocx, ocy = 1.1*math.cos(2*ang), 1.1*math.sin(2*ang)
+        ax.add_patch(Circle((ocx, ocy), 2.1, fc="#FEF3C7", ec="#D97706", lw=2))
+        ax.plot([-1.1, ocx], [0, ocy], color="#0284C7", lw=3)
+        ax.plot([1.1, ocx], [0, ocy], color="#059669", lw=3)
+        ax.add_patch(Circle((-1.1, 0), 0.22, fc="#0284C7")); ax.add_patch(Circle((1.1, 0), 0.22, fc="#059669"))
+        ax.add_patch(Circle((ocx, ocy), 0.2, fc="#DC2626"))
+        fig.tight_layout()
+        frames7.append(fig_to_pil(fig, dpi=135))
+    paths["doubleslider"] = save_gif(frames7, os.path.join(FIG_DIR, "fig7_doubleslider.gif"), duration=55)
 
-    ax2.set_xlim(0, 10); ax2.set_ylim(0, 7); ax2.axis("off")
-    ax2.set_title("Delta Robot Parallelogram\nM_formula ≤ 0 vs Actual M = 4", fontsize=8.2, fontweight="bold", color="#0F4C81")
-    ax2.plot([1.5, 8.5], [6.0, 6.0], color="#334155", lw=5)
-    ax2.plot([2.5, 3.8], [6.0, 4.3], color="#0284C7", lw=4)
-    ax2.plot([7.5, 6.2], [6.0, 4.3], color="#0284C7", lw=4)
-    ax2.plot([3.8, 4.4], [4.3, 1.6], color="#059669", lw=2.2)
-    ax2.plot([4.2, 4.8], [4.3, 1.6], color="#059669", lw=2.2)
-    ax2.plot([6.2, 5.6], [4.3, 1.6], color="#059669", lw=2.2)
-    ax2.plot([5.8, 5.2], [4.3, 1.6], color="#059669", lw=2.2)
-    ax2.add_patch(Rectangle((4.0, 1.3), 2.0, 0.5, fc="#FEF3C7", ec="#D97706", lw=2))
-    ax2.text(5.0, 0.4, "Base motors + ultralight arms\n⇒ 150+ picks/min", ha="center", fontsize=8, fontweight="bold")
-    fig.tight_layout()
-    p = os.path.join(FIG_DIR, "fig9_parallel.png")
-    fig.savefig(p, bbox_inches="tight", dpi=260); plt.close(fig)
-    paths["parallel"] = p
+    # 8. Animated GIF: Ackermann + Geneva + Toggle
+    frames8 = []
+    for k in range(30):
+        ang = 2 * math.pi * k / 30
+        th_g = -math.pi + 2*math.pi*k/30
+        alpha_t = 0.12 + 0.45*(0.5 + 0.5*math.sin(ang))
+        fig, axes = plt.subplots(1, 3, figsize=(6.8, 2.7), dpi=135)
+        # Ackermann
+        ax = axes[0]; ax.set_xlim(-5.5, 3.5); ax.set_ylim(-1, 6); ax.axis("off")
+        ax.set_title("Ackermann ICR", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        icr_x = -4.6 + 1.8*math.sin(ang)
+        ax.plot([-5.2, 3], [0.8, 0.8], color="#94A3B8", ls="--", lw=1.2)
+        ax.add_patch(Rectangle((-0.2, 0.8), 2.4, 3.6, fc="#EFF6FF", ec="#0284C7", lw=1.8))
+        ax.plot([-0.2, icr_x], [4.4, 0.8], color="#DC2626", ls="--", lw=1.3)
+        ax.plot([2.2, icr_x], [4.4, 0.8], color="#059669", ls="--", lw=1.3)
+        ax.add_patch(Circle((icr_x, 0.8), 0.22, fc="#DC2626"))
+        # Geneva
+        ax = axes[1]; ax.set_xlim(-3, 5); ax.set_ylim(-3.5, 3.5); ax.axis("off")
+        ax.set_title("Geneva 4-Slot Index", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        ax.add_patch(Circle((2.1, 0), 2.1, fc="#D1FAE5", ec="#059669", lw=2))
+        mu = math.sin(math.pi/4)
+        w_off = -math.atan2(mu*math.sin(th_g), 1 - mu*math.cos(th_g)) if abs(th_g) <= math.pi/4 else (math.pi/4 if th_g < 0 else -math.pi/4)
+        for j in range(4):
+            a = j*math.pi/2 + w_off
+            ax.plot([2.1, 2.1+2.05*math.cos(a)], [0, 2.05*math.sin(a)], color="#334155", lw=2.2)
+        px, py = -0.85 + 2.1*math.cos(th_g), 2.1*math.sin(th_g)
+        ax.plot([-0.85, px], [0, py], color="#0284C7", lw=3.8)
+        ax.add_patch(Circle((px, py), 0.22, fc="#DC2626"))
+        # Toggle
+        ax = axes[2]; ax.set_xlim(-3.5, 3.5); ax.set_ylim(-1.5, 3.5); ax.axis("off")
+        ax.set_title(f"Toggle IMA = {1/(2*math.tan(alpha_t)):.1f}×", fontsize=8.2, fontweight="bold", color="#0F4C81")
+        rx = 2.8*math.cos(alpha_t); py_t = 2.8*math.sin(alpha_t)
+        ax.plot([-rx, 0, rx], [0, py_t, 0], color="#0284C7", lw=4)
+        ax.add_patch(Circle((0, py_t), 0.22, fc="#DC2626", zorder=5))
+        ax.text(0, -0.7, "Locking Clamp Stroke", ha="center", fontsize=7.5, color="#059669", fontweight="bold")
+        fig.tight_layout()
+        frames8.append(fig_to_pil(fig, dpi=135))
+    paths["special"] = save_gif(frames8, os.path.join(FIG_DIR, "fig8_special.gif"), duration=65)
+
+    # 9. Animated GIF: Parallel 3-RRR + Delta Comparison
+    frames9 = []
+    for k in range(28):
+        ang = 2 * math.pi * k / 28
+        px, py = 0.55*math.cos(ang), 0.45*math.sin(ang)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.3, 3.0), dpi=135)
+        ax1.set_xlim(-3.5, 3.5); ax1.set_ylim(-3, 3.5); ax1.axis("off")
+        ax1.set_title("Planar 3-RRR Pose & Rays", fontsize=8.4, fontweight="bold", color="#0F4C81")
+        base = [(-2.4, -1.8), (2.4, -1.8), (0, 2.6)]
+        elbows = [(-1.5+0.2*px, -0.3+0.2*py), (1.5+0.2*px, -0.3+0.2*py), (0.3+0.2*px, 1.4+0.2*py)]
+        plat = [(-0.7+px, -0.15+py), (0.7+px, -0.15+py), (px, 0.8+py)]
+        ax1.add_patch(Polygon(base, fc="none", ec="#94A3B8", ls="--", lw=1.2))
+        ax1.add_patch(Polygon(plat, fc="#D1FAE5", ec="#059669", lw=2))
+        for b, e, pl in zip(base, elbows, plat):
+            ax1.plot([b[0], e[0]], [b[1], e[1]], color="#0284C7", lw=3)
+            ax1.plot([e[0], pl[0]], [e[1], pl[1]], color="#059669", lw=3)
+            dx, dy = pl[0]-e[0], pl[1]-e[1]
+            ax1.plot([e[0], pl[0]+dx*1.4], [e[1], pl[1]+dy*1.4], color="#DC2626", ls=":", lw=1.2)
+
+        ax2.set_xlim(0, 10); ax2.set_ylim(0, 7); ax2.axis("off")
+        ax2.set_title("Delta Robot Parallelogram", fontsize=8.4, fontweight="bold", color="#0F4C81")
+        shift_x = 0.9*math.sin(ang); shift_y = 0.45*math.cos(ang)
+        ax2.plot([1.5, 8.5], [6.0, 6.0], color="#334155", lw=5)
+        ax2.plot([2.5, 3.6+0.4*shift_x], [6.0, 4.3+0.3*shift_y], color="#0284C7", lw=4)
+        ax2.plot([7.5, 6.4+0.4*shift_x], [6.0, 4.3+0.3*shift_y], color="#0284C7", lw=4)
+        ax2.plot([3.6+0.4*shift_x, 4.2+shift_x], [4.3+0.3*shift_y, 1.8+shift_y], color="#059669", lw=2.2)
+        ax2.plot([6.4+0.4*shift_x, 5.8+shift_x], [4.3+0.3*shift_y, 1.8+shift_y], color="#059669", lw=2.2)
+        ax2.add_patch(Rectangle((4.0+shift_x, 1.3+shift_y), 2.0, 0.5, fc="#FEF3C7", ec="#D97706", lw=2))
+        ax2.text(5.0, 0.35, "Pure Translation (M=4)", ha="center", fontsize=8, fontweight="bold")
+        fig.tight_layout()
+        frames9.append(fig_to_pil(fig, dpi=135))
+    paths["parallel"] = save_gif(frames9, os.path.join(FIG_DIR, "fig9_parallel.gif"), duration=65)
 
     return paths
 
