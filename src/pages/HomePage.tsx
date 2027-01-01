@@ -40,7 +40,13 @@ export const HomePage: React.FC = () => {
                 to="/simulations"
                 className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
               >
-                Open Simulation Lab (41 Sims)
+                Open Simulation Lab
+              </Link>
+              <Link
+                to="/real-world-mechanisms"
+                className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/30"
+              >
+                Real-World Mechanisms Lab (6 Machines)
               </Link>
               <Link
                 to="/dashboard"

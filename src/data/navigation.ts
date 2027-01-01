@@ -105,11 +105,19 @@ export const ALL_NAV_SECTIONS: NavItem[] = [
   },
   {
     id: 'mechanism-gallery',
-    title: 'Real-Life Mechanism Gallery',
+    title: 'Mechanism Library (Gallery)',
     path: '/mechanism-gallery',
     category: 'Laboratories & Gallery',
     phaseStatus: 'active',
     description: 'Categorized encyclopedia of 32 animated mechanisms across 8 sectors.',
+  },
+  {
+    id: 'real-world-mechanisms',
+    title: 'Real-World Applications (6 Sims)',
+    path: '/real-world-mechanisms',
+    category: 'Laboratories & Gallery',
+    phaseStatus: 'active',
+    description: 'Six interactive 3-mode real-world machine labs (Bonnet, Door Damper, Front Loader, Sliding Door, EFX, AMT).',
   },
   {
     id: 'case-studies',

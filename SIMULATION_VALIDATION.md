@@ -31,3 +31,8 @@
 | Solver Module | Function / Model | Analytical Benchmark | Status |
 |---|---|---|---|
 | `src/solvers/unit5Solvers.ts` | `generateInvoluteToothProfile`, `solveSpurGearPair`, `solveSimpleOrCompoundTrain`, `solveRevertedGearTrain`, `solvePlanetaryGearTrain`, `solveAutomotiveDifferential`, `solveHookesJoint`, `solveVehicleTransmissionCaseStudy` | Involute $R_p, R_b$ & root-under-base flag; 20° rack $Z_{\min}=17.10$, contact ratio & $T_1, T_2$ interference check; compound 6.25:1 & reverted $Z_4=56$; Sun-Ring-Carrier Willis ratio 4:1 & spacing check; differential $N_L+N_R=2N_C$; Single Hooke $\sec\alpha/\cos\alpha$ & Double Hooke CV $\omega_3 \equiv \omega_1$ across 0°/37°/90° | **VERIFIED (Vitest 43/43)** |
+
+## Real-World Mechanisms Module Benchmarks (Active & Verified)
+| Solver Module | Mechanism / Function | Analytical & Constraint Benchmark | Status |
+|---|---|---|---|
+| `src/solvers/realWorldMechanismsSolvers.ts` | `solveBonnetMechanism`, `solveDoorDamperMechanism`, `solveFrontLoaderMechanism`, `solveSlidingArmDoorMechanism`, `solveEllipticalMachineMechanism`, `solveAdaptiveMotionTrainer` | Loop-closure & rigid-link residuals $< 10^{-5}\text{ mm}$ across full sweeps; Door Damper overlap gain $|\omega_4/\omega_2|$ surge $> 2.5\times$ near shut; 9-link Front Loader $M=2$ with shared pin $K_{678}$ & 5-stage loading cycle; Sliding-Arm Door $s(\theta_4)$ on-track residual $< 10^{-5}\text{ mm}$; Elliptical EFX constant roller normal offset $R_w=18\text{ mm}$; 7-link AMT $M=2$ across Stepping / Walking / Running | **VERIFIED (Vitest 7/7; Total 57/57)** |

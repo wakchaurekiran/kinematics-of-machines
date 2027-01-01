@@ -12,6 +12,7 @@ import {
 import { FormulaHandbookPage } from './pages/FormulaHandbookPage';
 import { VirtualLabPage } from './pages/VirtualLabPage';
 import { MechanismGalleryPage } from './pages/MechanismGalleryPage';
+import { RealWorldMechanismsPage } from './pages/RealWorldMechanismsPage';
 import { DesignChallengesPage } from './pages/DesignChallengesPage';
 import { PracticeProblemsPage } from './pages/PracticeProblemsPage';
 import { GatePrepPage } from './pages/GatePrepPage';
@@ -426,6 +427,8 @@ export const App: React.FC = () => {
             }
           />
           <Route path="/mechanism-gallery" element={<MechanismGalleryPage />} />
+          <Route path="/real-world-mechanisms" element={<RealWorldMechanismsPage />} />
+          <Route path="/real-world-mechanisms/:mechanismId" element={<RealWorldMechanismsPage />} />
           <Route
             path="/case-studies"
             element={

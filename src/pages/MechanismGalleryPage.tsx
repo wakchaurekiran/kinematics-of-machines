@@ -165,14 +165,22 @@ export const MechanismGalleryPage: React.FC = () => {
               Original animated kinematic diagrams, components, DOF checks, governing equations, and conceptual study questions across 32 mechanisms.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setAnimate((a) => !a)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            {animate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {animate ? 'Pause Models' : 'Animate Models'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/real-world-mechanisms"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700"
+            >
+              Real-World Applications Lab (6 Full Sims) <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setAnimate((a) => !a)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              {animate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {animate ? 'Pause Models' : 'Animate Models'}
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
