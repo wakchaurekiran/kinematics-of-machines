@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Eye,
   HelpCircle,
@@ -12,6 +13,7 @@ import {
   Sliders,
   StepForward,
   Wrench,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -42,6 +44,42 @@ interface LabProps {
   doc: RealWorldMechanismDoc;
 }
 
+const HARDWARE_PHOTO_INFO: Record<
+  RealWorldMechanismDoc['id'],
+  { title: string; correlationCue: string }
+> = {
+  'bonnet-opening': {
+    title: 'Real Hood Hinge Hardware & Skeleton Correlation (Fig. 1.14)',
+    correlationCue:
+      'Compare fixed base bracket (1), front/rear hinge links (2, 4), and hood mounting arm (3) against the four-bar skeleton above.',
+  },
+  'door-damper': {
+    title: 'Overhead Door Closer Hardware Photograph (Fig. 1.15)',
+    correlationCue:
+      'Observe the fixed door frame & closer housing (1), hinged door leaf (2), connecting rod (3), and damper arm (4) viewed from above.',
+  },
+  'hydraulic-front-loader': {
+    title: 'Compact Tractor Front-End Loader & Pin-Joint Overlay (Fig. 1.16)',
+    correlationCue:
+      'Top: physical New Holland loader steel pins and boom/bucket hydraulic cylinders; Bottom: matching 9-link multi-loop topology (links 1–9).',
+  },
+  'sliding-arm-door': {
+    title: 'Overhead Sliding-Track Entry Door Mechanism (Fig. 1.19)',
+    correlationCue:
+      'Track how wall frame (1) pivots connecting arm (2) driving sliding block (3) inside the channel bolted along the hinged door top rail (4).',
+  },
+  'elliptical-machine': {
+    title: 'Precor EFX-Type Elliptical Trainer Frame & Linkage (Fig. 1.21)',
+    correlationCue:
+      'Correlate rear drive crank (2), foot-support beam (3) carrying roller (4) on inclined ramp (1), front rocker (6), and coupler tie (5).',
+  },
+  'adaptive-motion-trainer': {
+    title: 'Precor AMT-Type Adaptive Stride Trainer Hardware (Fig. 1.23)',
+    correlationCue:
+      'Identify upper rocker (4), lower crank (2), vertical swing hanger (7), rear coupler (3), foot-link (6), and support arm (5) sharing upper/lower chassis pivots (1).',
+  },
+};
+
 export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
   // Visualization & playback state
   const [vizMode, setVizMode] = useState<VisualizationMode>('combined');
@@ -50,6 +88,8 @@ export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [showDimensions, setShowDimensions] = useState<boolean>(true);
   const [showTrajectory, setShowTrajectory] = useState<boolean>(true);
+  const [showHardwarePhoto, setShowHardwarePhoto] = useState<boolean>(true);
+  const [photoModalOpen, setPhotoModalOpen] = useState<boolean>(false);
   const [zoom, setZoom] = useState<number>(1);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [reverseDir, setReverseDir] = useState<boolean>(false);
@@ -131,6 +171,7 @@ export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
     setPredictPick(null);
     setShowExerciseSol(false);
     setSelectedLinkNo(null);
+    setPhotoModalOpen(false);
   }, [doc.id]);
 
   // Unified requestAnimationFrame kinematics loop
@@ -631,6 +672,18 @@ export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
             <label className="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" checked={showTrajectory} onChange={(e) => setShowTrajectory(e.target.checked)} /> Trace
             </label>
+            <button
+              type="button"
+              onClick={() => setShowHardwarePhoto((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
+                showHardwarePhoto
+                  ? 'border-brand-400 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-950/60 dark:text-brand-200'
+                  : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+              title="Toggle real-life hardware reference photograph"
+            >
+              <Camera className="h-3 w-3" /> {showHardwarePhoto ? 'Hide Photo' : 'Show Photo'}
+            </button>
             <button type="button" onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))} className="rounded border border-slate-300 p-1 dark:border-slate-700" aria-label="Zoom out"><ZoomOut className="h-3.5 w-3.5" /></button>
             <button type="button" onClick={() => setZoom(1)} className="rounded border border-slate-300 p-1 text-[11px] font-semibold dark:border-slate-700" aria-label="Fit to screen"><Maximize2 className="h-3.5 w-3.5" /></button>
             <button type="button" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.15).toFixed(2)))} className="rounded border border-slate-300 p-1 dark:border-slate-700" aria-label="Zoom in"><ZoomIn className="h-3.5 w-3.5" /></button>
@@ -702,6 +755,43 @@ export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
                 </div>
               ))}
             </div>
+
+            {/* Real-Life Hardware Reference Photo Card */}
+            {showHardwarePhoto && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/50">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-extrabold text-slate-800 dark:text-slate-200">
+                    <Camera className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+                    <span>{HARDWARE_PHOTO_INFO[doc.id].title}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPhotoModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <ZoomIn className="h-3 w-3" /> Enlarge Photo
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPhotoModalOpen(true)}
+                  className="group relative block w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  aria-label={`Enlarge hardware photograph for ${doc.name}`}
+                >
+                  <img
+                    src={`./images/real-world-mechanisms/${doc.id}-photo.jpg`}
+                    alt={`Real-life hardware photograph of ${doc.name} (${doc.referenceLabel})`}
+                    className="mx-auto max-h-64 w-full object-contain transition duration-300 group-hover:scale-[1.01]"
+                  />
+                </button>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                  <strong>Correlate with simulation:</strong> {HARDWARE_PHOTO_INFO[doc.id].correlationCue}{' '}
+                  <span className="text-slate-500">
+                    ({doc.referenceLabel} — instructional classroom reference for Sanjivani University MEPC203.)
+                  </span>
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Mechanism-Appropriate Controls + Kutzbach Summary */}
@@ -1115,6 +1205,46 @@ export const RealWorldMechanismLab: React.FC<LabProps> = ({ doc }) => {
           </div>
         </section>
       </div>
+
+      {/* Hardware Photo Lightbox Modal */}
+      {photoModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={HARDWARE_PHOTO_INFO[doc.id].title}
+          onClick={() => setPhotoModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-2xl border border-slate-700 bg-white p-4 shadow-2xl dark:bg-slate-900"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  {HARDWARE_PHOTO_INFO[doc.id].title}
+                </h3>
+                <p className="text-xs text-slate-500">{doc.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(false)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" /> Close
+              </button>
+            </div>
+            <img
+              src={`./images/real-world-mechanisms/${doc.id}-photo.jpg`}
+              alt={`Enlarged real-life hardware photograph of ${doc.name}`}
+              className="mx-auto max-h-[68vh] w-auto rounded-lg border border-slate-200 object-contain dark:border-slate-800"
+            />
+            <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              <strong>Hardware-to-Skeleton Guide:</strong> {HARDWARE_PHOTO_INFO[doc.id].correlationCue}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

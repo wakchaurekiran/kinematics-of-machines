@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ChevronRight, Compass, Cpu, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, ChevronRight, Compass, Cpu, Pause, Play } from 'lucide-react';
 import { REAL_WORLD_MECHANISMS, RealWorldMechanismId } from '../content/realWorldMechanismsData';
 import { useAnimationLoop } from '../hooks/useAnimationLoop';
 import { RealWorldMechanismLab } from '../simulations/real-world/RealWorldMechanismLab';
@@ -229,7 +229,25 @@ export const RealWorldMechanismsPage: React.FC = () => {
               </div>
 
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{m.name}</h2>
-              <MechanismMiniThumb id={m.id} phase={phase} />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="relative h-28 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-950">
+                  <img
+                    src={`./images/real-world-mechanisms/${m.id}-photo.jpg`}
+                    alt={`Real-life hardware photograph of ${m.name}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                  />
+                  <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                    <Camera className="h-2.5 w-2.5 text-brand-300" /> Real Hardware
+                  </span>
+                </div>
+                <div className="relative h-28 overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+                  <MechanismMiniThumb id={m.id} phase={phase} />
+                  <span className="absolute bottom-1 left-1 rounded bg-brand-700/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                    Live Model
+                  </span>
+                </div>
+              </div>
 
               <div className="space-y-1 text-xs">
                 <div className="text-slate-500">{m.referenceLabel}</div>
